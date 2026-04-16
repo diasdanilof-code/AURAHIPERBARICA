@@ -1,0 +1,3561 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AURA — Sistema Operacional</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>✦</text></svg>">
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore-compat.js"></script>
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js"></script>
+<!-- EmailJS -->
+<script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/index.min.js"></script>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --gold:#B8A88A;
+  --gold-dark:#9A8C70;
+  --gold-bright:#D6CFB0;
+  --cream:#F5F0E0;
+  --dark:#2C2820;
+  --accent:#B8864A;
+  --accent-hover:#a07540;
+  --bg:#FAFAF7;
+  --card:#FFFFFF;
+  --border:#E8E2D4;
+  --text:#2C2820;
+  --text-light:#6B6560;
+  --text-muted:#9A8C70;
+  --green:#2E7D32;
+  --green-bg:#E8F5E9;
+  --red:#C62828;
+  --red-bg:#FFEBEE;
+  --orange:#E65100;
+  --orange-bg:#FFF3E0;
+  --blue:#1565C0;
+  --blue-bg:#E3F2FD;
+  --radius:10px;
+  --shadow:0 1px 3px rgba(44,40,32,0.06);
+}
+
+body{
+  font-family:'Inter',sans-serif;
+  background:var(--bg);
+  color:var(--text);
+  min-height:100vh;
+}
+
+a{color:var(--accent);text-decoration:none}
+a:hover{text-decoration:underline}
+
+/* PIN SCREEN */
+.pin-screen{
+  position:fixed;
+  top:0;left:0;
+  width:100%;height:100%;
+  background:linear-gradient(135deg,#F5F0E0 0%,#FFFFFF 100%);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  z-index:9999;
+}
+
+.pin-screen.hidden{display:none}
+
+.pin-container{
+  text-align:center;
+  background:white;
+  padding:40px;
+  border-radius:20px;
+  box-shadow:0 10px 40px rgba(44,40,32,0.1);
+  max-width:300px;
+  width:90%;
+}
+
+.pin-logo{
+  font-size:3em;
+  margin-bottom:20px;
+  color:var(--accent);
+}
+
+.pin-title{
+  font-size:1.4em;
+  font-weight:700;
+  color:var(--dark);
+  margin-bottom:8px;
+}
+
+.pin-subtitle{
+  font-size:.85em;
+  color:var(--text-muted);
+  margin-bottom:20px;
+}
+
+.pin-input-group{
+  display:flex;
+  gap:8px;
+  justify-content:center;
+  margin-bottom:20px;
+}
+
+.pin-digit{
+  width:50px;
+  height:50px;
+  border:2px solid var(--border);
+  border-radius:10px;
+  font-size:1.8em;
+  font-weight:700;
+  text-align:center;
+  background:var(--bg);
+  color:var(--dark);
+  font-family:monospace;
+}
+
+.pin-digit.filled{border-color:var(--accent);background:var(--cream)}
+
+.pin-button{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:10px 24px;
+  background:var(--accent);
+  color:#fff;
+  font-weight:600;
+  border:none;
+  border-radius:7px;
+  cursor:pointer;
+  font-family:inherit;
+  font-size:.9em;
+  transition:all .15s;
+  width:100%;
+  justify-content:center;
+  margin-bottom:10px;
+}
+
+.pin-button:hover{background:var(--accent-hover)}
+
+.pin-forgot{
+  font-size:.75em;
+  color:var(--text-muted);
+  cursor:pointer;
+  text-decoration:underline;
+}
+
+/* HEADER */
+.hdr{
+  background:var(--card);
+  border-bottom:1px solid var(--border);
+  padding:14px 20px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  position:sticky;
+  top:0;
+  z-index:100;
+  flex-wrap:wrap;
+  gap:10px;
+}
+
+.hdr-left{display:flex;align-items:center;gap:14px}
+
+.logo{
+  font-size:1.2em;
+  font-weight:300;
+  letter-spacing:5px;
+  color:var(--gold);
+  cursor:pointer;
+}
+
+.logo-sub{
+  font-size:.6em;
+  color:var(--text-muted);
+  letter-spacing:1.5px;
+}
+
+.hdr-nav{
+  display:flex;
+  gap:4px;
+  flex-wrap:wrap;
+  flex:1;
+}
+
+.nav-btn{
+  padding:8px 12px;
+  font-size:.75em;
+  font-weight:500;
+  color:var(--text-muted);
+  cursor:pointer;
+  border:none;
+  background:none;
+  border-radius:6px;
+  font-family:inherit;
+  transition:all .15s;
+  white-space:nowrap;
+}
+
+.nav-btn:hover{background:var(--cream);color:var(--text)}
+
+.nav-btn.active{background:var(--accent);color:#fff;font-weight:600}
+
+.hdr-logout{
+  font-size:.82em;
+  color:var(--text-muted);
+  cursor:pointer;
+  border:none;
+  background:none;
+  font-family:inherit;
+  transition:all .15s;
+}
+
+.hdr-logout:hover{color:var(--red)}
+
+/* MAIN */
+.main{
+  max-width:1200px;
+  margin:0 auto;
+  padding:20px;
+}
+
+.page{display:none}
+.page.active{display:block}
+
+/* STATS GRID */
+.stats{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(140px,1fr));
+  gap:10px;
+  margin-bottom:20px;
+}
+
+.stat{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px;
+  text-align:center;
+  box-shadow:var(--shadow);
+}
+
+.stat .v{font-size:1.6em;font-weight:700;color:var(--accent)}
+.stat .l{font-size:.68em;color:var(--text-muted);letter-spacing:.5px;text-transform:uppercase;margin-top:3px}
+.stat.hl{border-color:var(--accent);background:linear-gradient(135deg,#FDF8F0,#fff)}
+
+/* BOX */
+.box{
+  background:var(--card);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  margin-bottom:16px;
+  box-shadow:var(--shadow);
+  overflow:hidden;
+}
+
+.box-title{
+  font-size:.88em;
+  font-weight:700;
+  color:var(--dark);
+  padding:14px 18px 10px;
+  display:flex;
+  align-items:center;
+  gap:8px;
+  border-bottom:1px solid #f5f0e8;
+}
+
+.box-title::before{
+  content:'';
+  width:3px;
+  height:14px;
+  background:var(--accent);
+  border-radius:2px;
+}
+
+.box-body{padding:16px 18px}
+
+/* TABLE */
+table{
+  width:100%;
+  border-collapse:collapse;
+  font-size:.82em;
+}
+
+th{
+  background:var(--bg);
+  color:var(--text-muted);
+  text-align:left;
+  padding:9px 12px;
+  font-weight:600;
+  font-size:.72em;
+  letter-spacing:.5px;
+  text-transform:uppercase;
+  border-bottom:1px solid var(--border);
+}
+
+td{
+  padding:9px 12px;
+  border-bottom:1px solid #f5f0e8;
+}
+
+tr:hover td{background:#FDFBF8}
+
+.badge{
+  display:inline-block;
+  padding:2px 8px;
+  border-radius:5px;
+  font-size:.72em;
+  font-weight:600;
+}
+
+.b-green{background:var(--green-bg);color:var(--green)}
+.b-red{background:var(--red-bg);color:var(--red)}
+.b-orange{background:var(--orange-bg);color:var(--orange)}
+.b-blue{background:var(--blue-bg);color:var(--blue)}
+
+/* FORM */
+.form-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(200px,1fr));
+  gap:12px;
+}
+
+.fg{margin-bottom:12px}
+
+.fg label{
+  display:block;
+  font-size:.72em;
+  font-weight:600;
+  color:var(--text-muted);
+  margin-bottom:4px;
+  letter-spacing:.3px;
+  text-transform:uppercase;
+}
+
+.fg input,.fg select,.fg textarea{
+  width:100%;
+  padding:9px 12px;
+  border:1px solid var(--border);
+  border-radius:7px;
+  font-family:inherit;
+  font-size:.86em;
+  color:var(--text);
+  background:white;
+  transition:border .15s;
+}
+
+.fg input:focus,.fg select:focus,.fg textarea:focus{
+  outline:none;
+  border-color:var(--accent);
+  box-shadow:0 0 0 2px rgba(184,134,74,0.1);
+}
+
+.fg textarea{resize:vertical;min-height:80px}
+
+.fg-full{grid-column:1/-1}
+
+.btn{
+  display:inline-flex;
+  align-items:center;
+  gap:6px;
+  padding:9px 20px;
+  background:var(--accent);
+  color:#fff;
+  font-weight:600;
+  border:none;
+  border-radius:7px;
+  cursor:pointer;
+  font-family:inherit;
+  font-size:.86em;
+  transition:all .15s;
+}
+
+.btn:hover{background:var(--accent-hover);transform:translateY(-1px)}
+
+.btn-sm{padding:5px 12px;font-size:.76em}
+
+.btn-ghost{background:transparent;color:var(--accent);border:1px solid var(--border)}
+
+.btn-ghost:hover{border-color:var(--accent);background:#fdf8f0}
+
+.btn-danger{background:var(--red)}
+
+.btn-danger:hover{background:#B71C1C}
+
+.btn-success{background:var(--green)}
+
+.btn-success:hover{background:#1B5E20}
+
+.btn-group{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:12px;
+}
+
+/* SECTION HEADERS */
+.sec-hdr{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  margin-bottom:16px;
+  flex-wrap:wrap;
+  gap:8px;
+}
+
+.sec-title{
+  font-size:1.1em;
+  font-weight:700;
+  color:var(--dark);
+}
+
+/* PATIENT PROFILE */
+.profile-header{
+  display:flex;
+  align-items:center;
+  gap:16px;
+  margin-bottom:20px;
+  flex-wrap:wrap;
+}
+
+.profile-avatar{
+  width:56px;
+  height:56px;
+  border-radius:50%;
+  background:var(--accent);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  font-size:1.4em;
+  color:#fff;
+  font-weight:700;
+}
+
+.profile-info{flex:1}
+
+.profile-name{
+  font-size:1.2em;
+  font-weight:700;
+  color:var(--dark);
+}
+
+.profile-sub{
+  font-size:.82em;
+  color:var(--text-muted);
+}
+
+.back-btn{
+  font-size:.82em;
+  color:var(--accent);
+  cursor:pointer;
+  display:flex;
+  align-items:center;
+  gap:4px;
+  margin-bottom:12px;
+  border:none;
+  background:none;
+  font-family:inherit;
+  font-weight:600;
+}
+
+.back-btn:hover{text-decoration:underline}
+
+/* MODAL */
+.modal{
+  position:fixed;
+  top:0;left:0;
+  width:100%;height:100%;
+  background:rgba(44,40,32,0.5);
+  display:none;
+  align-items:center;
+  justify-content:center;
+  z-index:1000;
+  padding:20px;
+}
+
+.modal.show{display:flex}
+
+.modal-content{
+  background:white;
+  border-radius:15px;
+  padding:24px;
+  max-width:500px;
+  width:100%;
+  max-height:85vh;
+  overflow-y:auto;
+  box-shadow:0 10px 40px rgba(44,40,32,0.15);
+}
+
+.modal-title{
+  font-size:1.2em;
+  font-weight:700;
+  color:var(--dark);
+  margin-bottom:16px;
+}
+
+.modal-close{
+  float:right;
+  font-size:1.5em;
+  color:var(--text-muted);
+  cursor:pointer;
+  border:none;
+  background:none;
+  font-family:inherit;
+  margin-top:-8px;
+  margin-right:-8px;
+}
+
+/* CHART CONTAINER */
+.chart-container{
+  position:relative;
+  height:300px;
+  margin-bottom:20px;
+  background:white;
+  border-radius:var(--radius);
+  border:1px solid var(--border);
+  padding:16px;
+}
+
+/* AGENDA GRID */
+.agenda-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(100px,1fr));
+  gap:10px;
+  margin-bottom:20px;
+}
+
+.agenda-slot{
+  background:white;
+  border:2px solid var(--border);
+  border-radius:var(--radius);
+  padding:12px;
+  text-align:center;
+  min-height:80px;
+  display:flex;
+  flex-direction:column;
+  justify-content:center;
+}
+
+.agenda-time{
+  font-weight:600;
+  color:var(--text);
+  margin-bottom:6px;
+}
+
+.agenda-patient{
+  font-size:.8em;
+  color:var(--text-muted);
+}
+
+.agenda-slot.realizada{
+  background:var(--green-bg);
+  border-color:var(--green);
+}
+
+.agenda-slot.agendada{
+  background:var(--blue-bg);
+  border-color:var(--blue);
+}
+
+.agenda-slot.noshow{
+  background:var(--red-bg);
+  border-color:var(--red);
+}
+
+.agenda-slot.cancelou{
+  background:var(--orange-bg);
+  border-color:var(--orange);
+}
+
+/* TASK ITEM */
+.task-item{
+  background:white;
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:14px;
+  margin-bottom:10px;
+  display:flex;
+  align-items:flex-start;
+  gap:12px;
+}
+
+.task-checkbox{
+  width:20px;
+  height:20px;
+  margin-top:2px;
+  cursor:pointer;
+}
+
+.task-content{flex:1}
+
+.task-title{
+  font-weight:600;
+  color:var(--dark);
+  margin-bottom:4px;
+}
+
+.task-badge{
+  display:inline-block;
+  margin-right:8px;
+}
+
+.task-done{text-decoration:line-through;color:var(--text-muted)}
+
+/* FOOTER */
+.footer{
+  background:var(--dark);
+  color:#fff;
+  text-align:center;
+  padding:20px;
+  font-size:.75em;
+  margin-top:40px;
+  line-height:1.6;
+}
+
+/* ANAMNESE COLLAPSIBLE SECTIONS */
+.anam-section{
+  border:1px solid var(--border);
+  border-radius:var(--radius,10px);
+  margin-bottom:12px;
+  overflow:hidden;
+}
+
+.anam-section-title{
+  padding:12px 16px;
+  background:var(--bg);
+  font-size:.88em;
+  font-weight:700;
+  color:var(--accent);
+  cursor:pointer;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  user-select:none;
+  transition:background .15s;
+}
+
+.anam-section-title:hover{
+  background:var(--cream);
+}
+
+.anam-section-title::after{
+  content:'▼';
+  font-size:.6em;
+  color:var(--text-muted);
+  transition:transform .2s;
+}
+
+.anam-section.open .anam-section-title::after{
+  transform:rotate(180deg);
+}
+
+.anam-section-body{
+  padding:16px;
+  display:none;
+}
+
+.anam-section.open .anam-section-body{
+  display:block;
+}
+
+.yn-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:8px 0;
+  border-bottom:1px solid #f0ece4;
+  font-size:.88em;
+}
+
+.yn-row:last-child{
+  border:none;
+}
+
+.yn-opts{
+  display:flex;
+  gap:14px;
+}
+
+.yn-opts label{
+  display:flex;
+  align-items:center;
+  gap:4px;
+  font-size:.84em;
+  color:var(--text-muted);
+  cursor:pointer;
+}
+
+.yn-opts input[type="radio"]{
+  width:auto;
+  cursor:pointer;
+}
+
+/* STEPPER STYLES */
+.stepper{display:flex;justify-content:center;gap:8px;margin-bottom:24px;padding:16px 0;flex-wrap:wrap}
+.step-dot{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.82em;font-weight:700;border:2px solid var(--border);color:var(--text-muted);background:var(--card);transition:all .2s;cursor:pointer}
+.step-dot:hover{border-color:var(--accent)}
+.step-dot.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.step-dot.done{background:var(--green);color:#fff;border-color:var(--green)}
+.step-line{width:30px;height:2px;background:var(--border);align-self:center;flex-shrink:0}
+.step-line.done{background:var(--green)}
+.step-content{display:none;animation:fadeIn .2s}
+.step-content.active{display:block}
+@keyframes fadeIn{from{opacity:.7}to{opacity:1}}
+.step-nav{display:flex;justify-content:space-between;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)}
+.field-card{background:#F9F6F0;border-radius:10px;padding:18px;margin-bottom:12px;display:flex;flex-direction:column;gap:8px}
+.field-card label{font-size:.9em;font-weight:600;color:var(--text);text-transform:capitalize}
+.field-card input,.field-card select,.field-card textarea{border:none;outline:none;background:#fff;font-size:.95em;transition:all .2s}
+.field-card input:focus,.field-card select:focus,.field-card textarea:focus{box-shadow:0 0 0 2px rgba(184,134,74,.3)}
+.field-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}
+.field-row-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+
+/* MODAL STYLES */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,0.5);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal-card{background:var(--card);border-radius:16px;max-width:700px;width:100%;max-height:90vh;overflow-y:auto;box-shadow:0 20px 60px rgba(0,0,0,0.15)}
+.modal-header{display:flex;justify-content:space-between;align-items:center;padding:20px 24px;border-bottom:1px solid var(--border)}
+.modal-header h3{font-size:1.1em;font-weight:700;color:var(--dark)}
+.modal-close{background:none;border:none;font-size:1.4em;color:var(--text-muted);cursor:pointer;padding:4px 8px;border-radius:6px;transition:all .2s}
+.modal-close:hover{background:var(--border);color:var(--dark)}
+.modal-body{padding:24px}
+
+/* RESPONSIVE */
+@media(max-width:768px){
+  .stats{grid-template-columns:1fr 1fr}
+  .form-grid{grid-template-columns:1fr}
+  .profile-header{flex-direction:column;align-items:flex-start}
+  .hdr{padding:10px 14px}
+  .nav-btn{padding:6px 10px;font-size:.7em}
+  .yn-row{flex-direction:column;align-items:flex-start;gap:8px}
+  .yn-opts{flex-direction:column;gap:8px}
+  .step-dot{width:32px;height:32px;font-size:.75em}
+  .step-line{width:20px}
+  .field-row{grid-template-columns:1fr}
+}
+
+</style>
+</head>
+<body>
+
+<!-- PIN SCREEN -->
+<div class="pin-screen" id="pinScreen">
+  <div class="pin-container">
+    <div class="pin-logo">✦</div>
+    <div class="pin-title">AURA</div>
+    <div class="pin-subtitle">Sistema Operacional</div>
+    <div class="pin-input-group" id="pinInputGroup">
+      <input type="password" class="pin-digit" maxlength="1" inputmode="numeric" autocomplete="off">
+      <input type="password" class="pin-digit" maxlength="1" inputmode="numeric" autocomplete="off">
+      <input type="password" class="pin-digit" maxlength="1" inputmode="numeric" autocomplete="off">
+      <input type="password" class="pin-digit" maxlength="1" inputmode="numeric" autocomplete="off">
+    </div>
+    <button class="pin-button" onclick="submitPin()">Entrar</button>
+    <div class="pin-forgot" onclick="showForgotPin()">Esqueci o PIN</div>
+  </div>
+</div>
+
+<!-- HEADER -->
+<div class="hdr" id="header" style="display:none">
+  <div class="hdr-left">
+    <div>
+      <div class="logo">✦ AURA</div>
+      <div class="logo-sub">Recovery & Biohacking</div>
+    </div>
+  </div>
+  <div class="hdr-nav">
+    <button class="nav-btn active" data-tab="dashboard" onclick="goTo(event)">Dashboard</button>
+    <button class="nav-btn" data-tab="pacientes" onclick="goTo(event)">Pacientes</button>
+    <button class="nav-btn" data-tab="anamnese" onclick="goTo(event)">Novo Paciente</button>
+    <button class="nav-btn" data-tab="fichaAnamnese" onclick="goTo(event)">Anamnese</button>
+    <button class="nav-btn" data-tab="sessao" onclick="goTo(event)">Registrar Sessão</button>
+    <button class="nav-btn" data-tab="financeiro" onclick="goTo(event)">Financeiro</button>
+    <button class="nav-btn" data-tab="agenda" onclick="goTo(event)">Agenda</button>
+    <button class="nav-btn" data-tab="tarefas" onclick="goTo(event)">Tarefas</button>
+    <button class="nav-btn" data-tab="relatorio" onclick="goTo(event)">Relatório</button>
+    <button class="nav-btn" data-tab="config" onclick="goTo(event)">Configurações</button>
+  </div>
+  <button class="hdr-logout" onclick="logout()">Sair</button>
+</div>
+
+<!-- MAIN CONTENT -->
+<div class="main" id="mainContent" style="display:none">
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="dashboard">
+    <div class="sec-hdr">
+      <div class="sec-title">Dashboard</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="v" id="totalPacientes">0</div>
+        <div class="l">Total de Pacientes</div>
+      </div>
+      <div class="stat hl">
+        <div class="v" id="pacientesAtivos">0</div>
+        <div class="l">Ativos (7 dias)</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="sessoesMes">0</div>
+        <div class="l">Sessões/Mês</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="faturamentoMes">R$0</div>
+        <div class="l">Faturamento/Mês</div>
+      </div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="v" id="sessoesSemana">0</div>
+        <div class="l">Sessões da Semana</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="faturamentoSemana">R$0</div>
+        <div class="l">Faturamento da Semana</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="projecaoMensal">R$0</div>
+        <div class="l">Projeção Mensal</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="metaCumprida">0%</div>
+        <div class="l">Meta Atingida</div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Próximas Sessões (7 dias)</div>
+      <div class="box-body">
+        <table>
+          <thead>
+            <tr><th>Paciente</th><th>Data/Hora</th><th>Tipo</th><th>Status</th></tr>
+          </thead>
+          <tbody id="proximasSessoesTbody">
+            <tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Pacientes com Baixa Adesão</div>
+      <div class="box-body">
+        <table>
+          <thead>
+            <tr><th>Paciente</th><th>Dias Inativo</th><th>Ação</th></tr>
+          </thead>
+          <tbody id="baixaAdesaoTbody">
+            <tr><td colspan="3" style="text-align:center;color:var(--text-muted)">Nenhum paciente com baixa adesão</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Últimas Vendas</div>
+      <div class="box-body">
+        <table>
+          <thead>
+            <tr><th>Paciente</th><th>Pacote</th><th>Valor</th><th>Origem</th><th>Data</th></tr>
+          </thead>
+          <tbody id="ultimasVendasTbody">
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Nenhuma venda registrada</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- PACIENTES -->
+  <div class="page" id="pacientes">
+    <div class="sec-hdr">
+      <div class="sec-title">Pacientes</div>
+      <button class="btn" onclick="abrirAbaAnamnese()">+ Novo Paciente</button>
+    </div>
+
+    <div class="box">
+      <div class="box-body">
+        <table>
+          <thead>
+            <tr><th>Nome</th><th>Pacote</th><th>Sessões</th><th>Progresso</th><th>Origem</th><th>Status</th><th>Ações</th></tr>
+          </thead>
+          <tbody id="pacientesTbody">
+            <tr><td colspan="7" style="text-align:center;color:var(--text-muted)">Carregando...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- NOVA ANAMNESE - STEPPER -->
+  <!-- NOVO PACIENTE -->
+  <div class="page" id="anamnese">
+    <div class="sec-hdr">
+      <div class="sec-title">Cadastrar Novo Paciente</div>
+    </div>
+
+    <div class="box" style="max-width:700px">
+      <div class="box-body">
+        <p style="color:var(--text-muted);font-size:.88em;margin-bottom:20px">Cadastro rápido — a anamnese completa será feita no dia da primeira sessão.</p>
+
+        <div class="field-card" style="background:#F9F6F0;border-radius:10px;padding:18px;margin-bottom:16px">
+          <div style="font-weight:600;color:var(--accent);font-size:.88em;margin-bottom:14px">Dados do Paciente</div>
+          <div class="form-grid">
+            <div class="fg-full" style="margin-bottom:20px">
+              <label style="font-size:1em;font-weight:600;margin-bottom:8px;display:block">Nome Completo *</label>
+              <input type="text" id="regNome" placeholder="Nome completo do paciente" style="font-size:1.1em;padding:14px;border:2px solid var(--border);transition:all 0.2s;width:100%;">
+              <p style="color:var(--text-muted);font-size:.85em;margin-top:6px">Nome completo como será exibido no sistema</p>
+            </div>
+            <div class="fg"><label>WhatsApp *</label><input type="tel" id="regWhatsapp" placeholder="(85) 9 XXXX-XXXX"></div>
+            <div class="fg"><label>E-mail</label><input type="email" id="regEmail" placeholder="email@exemplo.com"></div>
+            <div class="fg-full"><label>Endereço</label><input type="text" id="regEndereco" placeholder="Rua, número, bairro (opcional)"></div>
+          </div>
+        </div>
+
+        <div class="field-card" style="background:#F9F6F0;border-radius:10px;padding:18px;margin-bottom:16px">
+          <div style="font-weight:600;color:var(--accent);font-size:.88em;margin-bottom:14px">Venda</div>
+          <div class="form-grid">
+            <div class="fg"><label>Pacote *</label>
+              <select id="regPacote">
+                <option value="">Selecione o pacote</option>
+                <option value="avulsa">Avulsa — R$600 (1 sessão)</option>
+                <option value="essencial">Essencial — R$2.500 (5 sessões)</option>
+                <option value="completo">Completo — R$4.500 (10 sessões)</option>
+                <option value="intensivo">Intensivo — R$7.600 (20 sessões)</option>
+              </select>
+            </div>
+            <div class="fg"><label>Valor Pago (R$)</label><input type="number" id="regValorPago" placeholder="Valor real pago" min="0" step="0.01"></div>
+            <div class="fg"><label>Origem *</label>
+              <select id="regOrigem">
+                <option value="">Selecione</option>
+                <option value="dr-danilo">Dr. Danilo</option>
+                <option value="instagram">Instagram</option>
+                <option value="google">Google</option>
+                <option value="indicacao">Indicação</option>
+                <option value="parceiro">Parceiro</option>
+                <option value="influencer">Influenciadora</option>
+                <option value="outro">Outro</option>
+              </select>
+            </div>
+            <div class="fg"><label>Indicado por</label><input type="text" id="regIndicadoPor" placeholder="Nome do médico ou pessoa que indicou"></div>
+          </div>
+        </div>
+
+        <div class="field-card" style="background:#F9F6F0;border-radius:10px;padding:18px;margin-bottom:20px">
+          <div style="font-weight:600;color:var(--accent);font-size:.88em;margin-bottom:14px">Agendamento da Primeira Sessão</div>
+          <div class="form-grid">
+            <div class="fg"><label>Data da primeira sessão</label><input type="date" id="regDataPrimeira"></div>
+            <div class="fg"><label>Horário</label>
+              <select id="regHoraPrimeira">
+                <option value="">Selecione</option>
+                <option value="08:00">08:00</option>
+                <option value="09:00">09:00</option>
+                <option value="10:00">10:00</option>
+                <option value="11:00">11:00</option>
+                <option value="12:00">12:00</option>
+                <option value="13:00">13:00</option>
+                <option value="14:00">14:00</option>
+                <option value="15:00">15:00</option>
+                <option value="16:00">16:00</option>
+                <option value="17:00">17:00</option>
+              </select>
+            </div>
+            <div class="fg-full"><label>Observações</label><textarea id="regObs" rows="2" placeholder="Notas sobre o paciente (opcional)"></textarea></div>
+          </div>
+        </div>
+
+        <div style="display:flex;gap:10px">
+          <button class="btn" onclick="salvarNovoPaciente()">Cadastrar Paciente</button>
+          <button class="btn btn-ghost" onclick="goTo('dashboard')">Cancelar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANAMNESE TAB -->
+  <div class="page" id="fichaAnamnese">
+    <div class="sec-hdr">
+      <div class="sec-title">Ficha de Anamnese</div>
+    </div>
+    <div class="box" style="max-width:700px">
+      <div class="box-body">
+        <p style="color:var(--text-muted);font-size:.88em;margin-bottom:16px">Selecione o paciente para preencher ou visualizar a ficha de anamnese.</p>
+        <div class="fg" style="margin-bottom:16px">
+          <label>Paciente</label>
+          <select id="anamSelectPaciente" onchange="carregarAnamnese(this.value)" style="font-size:1em;padding:12px">
+            <option value="">Selecione um paciente...</option>
+          </select>
+        </div>
+        <div id="anamConteudo"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REGISTRAR SESSÃO -->
+  <div class="page" id="sessao">
+    <div class="sec-hdr">
+      <div class="sec-title">Registrar Sessão</div>
+    </div>
+
+    <div class="box">
+      <div class="box-body">
+        <div class="form-grid">
+          <div class="fg"><label>Paciente *</label>
+            <select id="sessaoPaciente" onchange="mostrarInfoPacienteSessao()">
+              <option value="">Selecione</option>
+            </select>
+            <div id="infoPacienteSessao" style="margin-top:8px;font-size:.85em;color:var(--text-muted);display:none"></div>
+          </div>
+
+          <div class="fg"><label>Data *</label><input type="date" id="sessaoData" placeholder="Hoje"></div>
+
+          <div class="fg"><label>Horário *</label>
+            <select id="sessaoHorario">
+              <option value="">Selecione</option>
+              <option value="08:00">08:00</option>
+              <option value="09:00">09:00</option>
+              <option value="10:00">10:00</option>
+              <option value="11:00">11:00</option>
+              <option value="12:00">12:00</option>
+              <option value="13:00">13:00</option>
+              <option value="14:00">14:00</option>
+              <option value="15:00">15:00</option>
+              <option value="16:00">16:00</option>
+              <option value="17:00">17:00</option>
+            </select>
+          </div>
+
+          <div class="fg"><label>Status *</label>
+            <select id="sessaoStatus">
+              <option value="">Selecione</option>
+              <option value="realizada">Realizada</option>
+              <option value="agendada">Agendada</option>
+              <option value="cancelou">Cancelou</option>
+              <option value="noshow">No-show</option>
+            </select>
+          </div>
+
+          <div class="fg-full"><label>Observações</label><textarea id="sessaoObservacoes" placeholder="Anotações sobre a sessão..."></textarea></div>
+
+          <div class="fg-full" style="display: flex; gap: 12px;">
+            <button class="btn" onclick="salvarSessao()">Registrar Sessão</button>
+            <button class="btn" style="background: transparent; color: var(--accent); border: 1px solid var(--accent);" onclick="document.querySelector('[data-tab=\"dashboard\"]').click()">Cancelar</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Sessões Recentes -->
+    <div style="margin-top: 30px;">
+      <div class="sec-title" style="padding: 0 0 16px 0;">Sessões Recentes</div>
+      <div style="overflow-x: auto;">
+        <table style="width: 100%; font-size: 0.85em; border-collapse: collapse;">
+          <thead>
+            <tr style="background: var(--bg); border-bottom: 2px solid var(--border);">
+              <th style="padding: 12px; text-align: left; font-weight: 700; color: var(--accent);">Paciente</th>
+              <th style="padding: 12px; text-align: left; font-weight: 700; color: var(--accent);">Data</th>
+              <th style="padding: 12px; text-align: left; font-weight: 700; color: var(--accent);">Horário</th>
+              <th style="padding: 12px; text-align: left; font-weight: 700; color: var(--accent);">Status</th>
+            </tr>
+          </thead>
+          <tbody id="tabelaSessoesRecentes"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- FINANCEIRO -->
+  <div class="page" id="financeiro">
+    <div class="sec-hdr">
+      <div class="sec-title">Financeiro</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="v" id="receitaMes">R$0</div>
+        <div class="l">Receita (Mês)</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="custosMes">R$0</div>
+        <div class="l">Custos (Mês)</div>
+      </div>
+      <div class="stat hl" id="lucroStat">
+        <div class="v" id="lucroMes">R$0</div>
+        <div class="l">Lucro (Mês)</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="metaParcento">0%</div>
+        <div class="l">Meta Atingida</div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Receita vs Meta (Últimos 30 dias)</div>
+      <div class="chart-container">
+        <canvas id="revenueChart"></canvas>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Custos Fixos</div>
+      <div class="box-body">
+        <div class="form-grid">
+          <div class="fg"><label>Aluguel (R$)</label><input type="number" id="custosAluguel" min="0" step="0.01" placeholder="0.00" onchange="salvarCustos()"></div>
+          <div class="fg"><label>Internet/Telefone (R$)</label><input type="number" id="custosInternet" min="0" step="0.01" placeholder="0.00" onchange="salvarCustos()"></div>
+          <div class="fg"><label>Água/Luz (R$)</label><input type="number" id="custosAguaLuz" min="0" step="0.01" placeholder="0.00" onchange="salvarCustos()"></div>
+          <div class="fg"><label>Seguro (R$)</label><input type="number" id="custosSeguro" min="0" step="0.01" placeholder="0.00" onchange="salvarCustos()"></div>
+          <div class="fg"><label>Outros (R$)</label><input type="number" id="custosOutros" min="0" step="0.01" placeholder="0.00" onchange="salvarCustos()"></div>
+          <div class="fg"><label>Meta Mensal (R$)</label><input type="number" id="metaMensal" min="0" step="0.01" value="45000" placeholder="0.00" onchange="salvarCustos()"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Transações</div>
+      <div class="box-body">
+        <table>
+          <thead>
+            <tr><th>Data</th><th>Paciente</th><th>Tipo</th><th>Valor</th><th>Status</th></tr>
+          </thead>
+          <tbody id="transacoesTbody">
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Nenhuma transação</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- AGENDA -->
+  <div class="page" id="agenda">
+    <div class="sec-hdr">
+      <div class="sec-title">Agenda - <span id="agendaData">hoje</span></div>
+      <div>
+        <button class="btn-ghost btn-sm" onclick="agendaDiaAnterior()">← Anterior</button>
+        <button class="btn-ghost btn-sm" onclick="agendaHoje()">Hoje</button>
+        <button class="btn-ghost btn-sm" onclick="agendaProximoDia()">Próximo →</button>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Horários Disponíveis</div>
+      <div class="box-body">
+        <div class="agenda-grid" id="agendaGrid">
+          <!-- Gerado dinamicamente -->
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAREFAS -->
+  <div class="page" id="tarefas">
+    <div class="sec-hdr">
+      <div class="sec-title">Tarefas</div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">URGENTE - Ação Imediata</div>
+      <div class="box-body" id="tarefasUrgente">
+        <p style="color:var(--text-muted)">Nenhuma tarefa urgente</p>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">IMPORTANTE - Hoje</div>
+      <div class="box-body" id="tarefasImportante">
+        <p style="color:var(--text-muted)">Nenhuma tarefa importante</p>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">ROTINA - Próximos Dias</div>
+      <div class="box-body" id="tarefasRotina">
+        <p style="color:var(--text-muted)">Nenhuma tarefa de rotina</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- RELATÓRIO -->
+  <div class="page" id="relatorio">
+    <div class="sec-hdr">
+      <div class="sec-title">Relatório</div>
+    </div>
+
+    <div class="stats">
+      <div class="stat">
+        <div class="v" id="relTotalPacientes">0</div>
+        <div class="l">Total de Pacientes</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="relSessoesSemana">0</div>
+        <div class="l">Sessões (Semana)</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="relFaturamentoSemana">R$0</div>
+        <div class="l">Faturamento (Semana)</div>
+      </div>
+      <div class="stat">
+        <div class="v" id="relNoShow">0</div>
+        <div class="l">No-shows (Semana)</div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Resumo Semanal</div>
+      <div class="box-body">
+        <p><strong>Período:</strong> <span id="relPeriodo">-</span></p>
+        <p style="margin-top:12px;color:var(--text-muted);font-size:.9em">
+          Esta semana teve <strong id="relSessoesTotalSem">0</strong> sessões realizadas,
+          com faturamento de <strong id="relFaturamentoTotalSem">R$0</strong>.
+          Tivemos <strong id="relNoShowSem">0</strong> no-shows.
+        </p>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Sessões Realizadas na Semana</div>
+      <div class="box-body">
+        <table>
+          <thead>
+            <tr><th>Data</th><th>Horário</th><th>Paciente</th><th>Status</th><th>Observações</th></tr>
+          </thead>
+          <tbody id="relSessoesTbody">
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Nenhuma sessão</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Vendas da Semana</div>
+      <div class="box-body">
+        <table>
+          <thead>
+            <tr><th>Paciente</th><th>Pacote</th><th>Valor Pago</th><th>Origem</th><th>Indicado por</th></tr>
+          </thead>
+          <tbody id="relVendasTbody">
+            <tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Nenhuma venda</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Pacientes do Mês</div>
+      <div class="box-body">
+        <table>
+          <thead>
+            <tr><th>Nome</th><th>Sessões</th><th>Progresso</th><th>Última Sessão</th></tr>
+          </thead>
+          <tbody id="relPacientesTbody">
+            <tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Nenhum paciente</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="btn-group">
+      <button class="btn" onclick="exportarCSV()">📥 Exportar CSV</button>
+      <button class="btn" onclick="exportarJSON()">📥 Backup JSON</button>
+    </div>
+  </div>
+
+  <!-- CONFIGURAÇÕES -->
+  <div class="page" id="config">
+    <div class="sec-hdr">
+      <div class="sec-title">Configurações</div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">PIN de Acesso</div>
+      <div class="box-body">
+        <div class="form-grid">
+          <div class="fg"><label>PIN Atual</label><input type="password" id="configPinAtual" placeholder="****"></div>
+          <div class="fg"><label>Novo PIN</label><input type="password" id="configPinNovo" placeholder="****" maxlength="4"></div>
+          <div class="fg"><label>Confirmar PIN</label><input type="password" id="configPinConfirm" placeholder="****" maxlength="4"></div>
+          <div class="fg-full">
+            <button class="btn" onclick="alterarPin()">Alterar PIN</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Notificações por Email</div>
+      <div class="box-body">
+        <div class="form-grid">
+          <div class="fg-full"><label>Email para Notificações</label><input type="email" id="configEmail" placeholder="danilo@example.com" onchange="salvarConfigEmail()"></div>
+          <div class="fg-full"><label>EmailJS Service ID</label><input type="text" id="configServiceId" placeholder="service_XXXXX" onchange="salvarConfigEmail()"></div>
+          <div class="fg-full"><label>EmailJS Template ID</label><input type="text" id="configTemplateId" placeholder="template_XXXXX" onchange="salvarConfigEmail()"></div>
+          <div class="fg-full"><label>EmailJS Public Key</label><input type="text" id="configPublicKey" placeholder="XXXXX" onchange="salvarConfigEmail()"></div>
+          <div class="fg-full">
+            <small style="color:var(--text-muted)">Configure EmailJS em <a href="https://www.emailjs.com" target="_blank">emailjs.com</a></small>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Dados</div>
+      <div class="box-body">
+        <div class="btn-group">
+          <button class="btn" onclick="limparDadosLocais()">🗑️ Limpar Dados Locais</button>
+          <button class="btn" onclick="sincronizarFirebase()">🔄 Sincronizar Firebase</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="box">
+      <div class="box-title">Sobre</div>
+      <div class="box-body">
+        <p><strong>AURA — Sistema Operacional</strong></p>
+        <p style="font-size:.9em;color:var(--text-muted);margin-top:8px">
+          Recovery & Biohacking | Lift Centro Hospitalar | Fortaleza/CE<br>
+          WhatsApp: (85) 92006-6844
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL EDITAR PACIENTE -->
+  <div class="modal-overlay" id="modalEditar" style="display:none">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Editar Paciente</h3>
+        <button class="modal-close" onclick="fecharModalEditar()">×</button>
+      </div>
+      <div class="modal-body" id="modalEditarBody">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ANAMNESE -->
+  <div class="modal-overlay" id="modalAnamnese" style="display:none">
+    <div class="modal-card" style="max-width:750px">
+      <div class="modal-header">
+        <h3 id="modalAnamneseTitle">Ficha de Anamnese</h3>
+        <button class="modal-close" onclick="document.getElementById('modalAnamnese').style.display='none'">×</button>
+      </div>
+      <div class="modal-body" id="modalAnamneseBody">
+        <!-- Populated dynamically by abrirAnamnese() -->
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<!-- FOOTER -->
+<div class="footer">
+  AURA — Recovery & Biohacking | Lift Centro Hospitalar | Fortaleza/CE | WhatsApp: (85) 92006-6844
+</div>
+
+<script>
+
+// ==================== DADOS GLOBAIS ====================
+
+const PACOTES = {
+  avulsa: { nome: 'Avulsa', sessoes: 1, preco: 600 },
+  essencial: { nome: 'Essencial 5x', sessoes: 5, preco: 2500 },
+  completo: { nome: 'Completo 10x', sessoes: 10, preco: 4500 },
+  intensivo: { nome: 'Intensivo 20x', sessoes: 20, preco: 7600 }
+};
+
+let db = null;
+let authUser = null;
+let todosOsPacientes = [];
+let todasAsSessoes = [];
+
+// Helper: Get today's date as YYYY-MM-DD (local time, not UTC)
+function getHojeStr() {
+  const hoje = new Date();
+  return hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0') + '-' + String(hoje.getDate()).padStart(2,'0');
+}
+
+// Safe date parser: avoids UTC shift for date-only strings (YYYY-MM-DD)
+function parseDataLocal(dataStr) {
+  if(!dataStr) return new Date(NaN);
+  if(dataStr.includes('T')) return new Date(dataStr); // already has time
+  return new Date(dataStr + 'T12:00:00'); // noon local to avoid BRT-3 shift
+}
+
+// Resolve paciente name safely: never returns 'undefined'
+function getNomePaciente(s) {
+  if(!s) return '—';
+  if(s.pacienteNome && s.pacienteNome !== 'undefined') return s.pacienteNome;
+  if(s.pacienteId && typeof todosOsPacientes !== 'undefined') {
+    const p = todosOsPacientes.find(x => x.id === s.pacienteId);
+    if(p && p.nome) return p.nome;
+  }
+  return '—';
+}
+
+let agendaData = new Date();
+
+// ==================== FIREBASE ====================
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBtnRi16GGPwAwlrp8qNSblGqLrekzguCg",
+  authDomain: "aura-ea24c.firebaseapp.com",
+  projectId: "aura-ea24c",
+  storageBucket: "aura-ea24c.firebasestorage.app",
+  messagingSenderId: "114680034765",
+  appId: "1:114680034765:web:ddff1d0985d927a1a68084",
+  measurementId: "G-PT2FLX365S"
+};
+
+firebase.initializeApp(firebaseConfig);
+db = firebase.firestore();
+
+// ==================== PIN & LOGIN ====================
+
+function initPin() {
+  const pinScreen = document.getElementById('pinScreen');
+  const storedPin = localStorage.getItem('aura_pin') || '1234';
+  localStorage.setItem('aura_pin', storedPin);
+
+  const inputs = document.querySelectorAll('.pin-digit');
+  inputs.forEach((input, idx) => {
+    input.addEventListener('keyup', (e) => {
+      if(e.key >= '0' && e.key <= '9') {
+        input.value = e.key;
+        input.classList.add('filled');
+        if(idx < inputs.length - 1) inputs[idx+1].focus();
+      } else if(e.key === 'Backspace') {
+        input.value = '';
+        input.classList.remove('filled');
+        if(idx > 0) inputs[idx-1].focus();
+      } else if(e.key === 'Enter') submitPin();
+    });
+  });
+
+  pinScreen.classList.remove('hidden');
+  inputs[0].focus();
+}
+
+function submitPin() {
+  const inputs = document.querySelectorAll('.pin-digit');
+  const pin = Array.from(inputs).map(i => i.value).join('');
+  const storedPin = localStorage.getItem('aura_pin');
+
+  if(pin === storedPin) {
+    document.getElementById('pinScreen').classList.add('hidden');
+    document.getElementById('header').style.display = 'flex';
+    document.getElementById('mainContent').style.display = 'block';
+    loadAllData();
+  } else {
+    alert('PIN incorreto');
+    Array.from(inputs).forEach(i => { i.value = ''; i.classList.remove('filled'); });
+    inputs[0].focus();
+  }
+}
+
+function showForgotPin() {
+  alert('Para resetar o PIN, você precisa acessar o localStorage. Contato: Danilo');
+}
+
+function logout() {
+  document.getElementById('pinScreen').classList.remove('hidden');
+  document.getElementById('header').style.display = 'none';
+  document.getElementById('mainContent').style.display = 'none';
+  document.querySelectorAll('.pin-digit').forEach(i => { i.value = ''; i.classList.remove('filled'); });
+  document.querySelectorAll('.pin-digit')[0].focus();
+}
+
+// ==================== NAVEGAÇÃO ====================
+
+function goTo(e) {
+  let tabName;
+  if(typeof e === 'string') {
+    // Direct call with tab name string
+    tabName = e;
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(tabName).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    const btn = document.querySelector(`[data-tab="${tabName}"]`);
+    if(btn) btn.classList.add('active');
+  } else {
+    // Click event
+    tabName = e.target.dataset.tab;
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(tabName).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+    e.target.classList.add('active');
+  }
+
+  // Renderizar dados relevantes
+  if(tabName === 'dashboard') renderDashboard();
+  if(tabName === 'pacientes') renderPacientes();
+  if(tabName === 'financeiro') renderFinanceiro();
+  if(tabName === 'agenda') renderAgenda();
+  if(tabName === 'tarefas') renderTarefas();
+  if(tabName === 'relatorio') renderRelatorio();
+  if(tabName === 'sessao') inicializarFormSessao();
+  if(tabName === 'fichaAnamnese') preencherSelectAnamneseTab();
+}
+
+function mostrarToast(msg, tipo='success') {
+  const toast = document.createElement('div');
+  toast.style.cssText = 'position:fixed;bottom:24px;left:50%;transform:translateX(-50%);padding:14px 28px;border-radius:10px;font-size:.9em;font-weight:600;z-index:9999;animation:fadeInUp .3s;box-shadow:0 4px 20px rgba(0,0,0,0.15);';
+  if(tipo==='success') toast.style.cssText += 'background:#2E7D32;color:white;';
+  else if(tipo==='error') toast.style.cssText += 'background:#C62828;color:white;';
+  else toast.style.cssText += 'background:var(--accent,#B8864A);color:white;';
+  toast.textContent = msg;
+  document.body.appendChild(toast);
+  setTimeout(() => toast.remove(), 3000);
+}
+
+function abrirAbaAnamnese() {
+  document.querySelector('[data-tab="anamnese"]').click();
+  // Focus on name field
+  const nomeField = document.getElementById('regNome');
+  if(nomeField) setTimeout(() => nomeField.focus(), 100);
+}
+
+// (Stepper functions removed — using simple registration form)
+
+// ==================== DADOS ====================
+
+// Merge two arrays by ID — keeps all unique records, Firebase wins on conflicts
+function mergeById(localArr, firebaseArr) {
+  const map = new Map();
+  // Add all local records
+  for(const item of localArr) {
+    if(item.id) map.set(item.id, item);
+  }
+  // Firebase overwrites local on same ID (Firebase is source of truth for multi-device)
+  for(const item of firebaseArr) {
+    if(item.id) map.set(item.id, item);
+  }
+  return Array.from(map.values());
+}
+
+// Deduplicate patients by normalized name — keeps the record with most data
+function deduplicarPacientes(pacientes, sessoes) {
+  const nameMap = new Map();
+  const idRemapping = {}; // oldId -> keepId
+
+  for(const p of pacientes) {
+    // Filter out invalid patients (no name or undefined)
+    if(!p.nome || p.nome === 'undefined' || !p.pacote || p.pacote === 'undefined') {
+      if(p.id) idRemapping[p.id] = null; // mark for removal
+      continue;
+    }
+
+    const key = p.nome.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if(nameMap.has(key)) {
+      const existing = nameMap.get(key);
+      // Keep whichever has more data
+      const scoreExisting = (existing.tel ? 1 : 0) + (existing.email ? 1 : 0) + (existing.notas ? existing.notas.length : 0) + (existing.valorPago ? 1 : 0);
+      const scoreNew = (p.tel ? 1 : 0) + (p.email ? 1 : 0) + (p.notas ? p.notas.length : 0) + (p.valorPago ? 1 : 0);
+      if(scoreNew > scoreExisting) {
+        idRemapping[existing.id] = p.id;
+        nameMap.set(key, p);
+      } else {
+        idRemapping[p.id] = existing.id;
+      }
+    } else {
+      nameMap.set(key, p);
+    }
+  }
+
+  // Remap session pacienteId references to surviving patient IDs
+  for(const s of sessoes) {
+    if(s.pacienteId && idRemapping[s.pacienteId]) {
+      s.pacienteId = idRemapping[s.pacienteId];
+      // Also update pacienteNome from surviving patient
+      const survivor = pacientes.find(p => p.id === s.pacienteId);
+      if(survivor) s.pacienteNome = survivor.nome;
+    }
+    // Remove sessions pointing to deleted (null) patients
+    if(s.pacienteId && idRemapping[s.pacienteId] === null) {
+      s._remove = true;
+    }
+  }
+
+  const cleanSessoes = sessoes.filter(s => !s._remove);
+
+  // Deduplicate sessions: same pacienteId + data + hora = keep the latest
+  const sessMap = new Map();
+  for(const s of cleanSessoes) {
+    const key = (s.pacienteId || '') + '|' + (s.data || '') + '|' + (s.hora || '');
+    const existing = sessMap.get(key);
+    if(existing) {
+      // Keep the one with "better" status (realizada > agendada > others)
+      const statusRank = { realizada: 3, agendada: 2, noshow: 1, cancelou: 0 };
+      if((statusRank[s.status] || 0) >= (statusRank[existing.status] || 0)) {
+        sessMap.set(key, s);
+      }
+    } else {
+      sessMap.set(key, s);
+    }
+  }
+  const dedupSessoes = Array.from(sessMap.values());
+
+  const removedIds = Object.keys(idRemapping);
+  return { pacientes: Array.from(nameMap.values()), sessoes: dedupSessoes, removedIds };
+}
+
+// Remove orphan/invalid records from Firebase
+async function cleanupFirebase(removedIds) {
+  if(!db || removedIds.length === 0) return;
+  for(const id of removedIds) {
+    try { await db.collection('pacientes').doc(id).delete(); } catch(e) {}
+  }
+  console.log('Firebase cleanup: removed', removedIds.length, 'duplicate/invalid patients');
+}
+
+// Realtime listeners — auto-update when another device makes changes
+let unsubPacientes = null;
+let unsubSessoes = null;
+
+function setupRealtimeListeners() {
+  if(!db) return;
+
+  // Listen for patient changes
+  unsubPacientes = db.collection('pacientes').onSnapshot(snapshot => {
+    const firebasePacientes = snapshot.docs.map(d => ({ ...d.data(), id: d.id }));
+    if(firebasePacientes.length > 0) {
+      // Merge + deduplicate
+      const merged = mergeById(todosOsPacientes, firebasePacientes);
+      const dedup = deduplicarPacientes(merged, todasAsSessoes);
+      todosOsPacientes = dedup.pacientes;
+      todasAsSessoes = dedup.sessoes;
+      localStorage.setItem('aura_pacientes', JSON.stringify(todosOsPacientes));
+      localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+      if(dedup.removedIds.length > 0) cleanupFirebase(dedup.removedIds);
+      // Re-render all views
+      renderDashboard();
+      renderPacientes();
+      preencherSelectPacientes();
+      console.log('Realtime: pacientes atualizados —', todosOsPacientes.length);
+    }
+  }, err => {
+    console.log('Realtime listener error (pacientes):', err);
+  });
+
+  // Listen for session changes
+  unsubSessoes = db.collection('sessoes').onSnapshot(snapshot => {
+    const firebaseSessoes = snapshot.docs.map(d => ({ ...d.data(), id: d.id }));
+    if(firebaseSessoes.length > 0) {
+      todasAsSessoes = mergeById(todasAsSessoes, firebaseSessoes);
+      localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+      renderDashboard();
+      console.log('Realtime: sessoes atualizadas —', todasAsSessoes.length);
+    }
+  }, err => {
+    console.log('Realtime listener error (sessoes):', err);
+  });
+}
+
+async function loadAllData() {
+  // Load from localStorage first (immediate display)
+  const localPacientes = JSON.parse(localStorage.getItem('aura_pacientes') || '[]');
+  const localSessoes = JSON.parse(localStorage.getItem('aura_sessoes') || '[]');
+  todosOsPacientes = [...localPacientes];
+  todasAsSessoes = [...localSessoes];
+
+  try {
+    // Load ALL data from Firebase
+    const pSnapshot = await db.collection('pacientes').get();
+    const firebasePacientes = pSnapshot.docs.map(d => ({ ...d.data(), id: d.id }));
+
+    const sSnapshot = await db.collection('sessoes').get();
+    const firebaseSessoes = sSnapshot.docs.map(d => ({ ...d.data(), id: d.id }));
+
+    // MERGE BY ID — combine all unique records from both sources
+    const mergedPacientes = mergeById(localPacientes, firebasePacientes);
+    const mergedSessoes = mergeById(localSessoes, firebaseSessoes);
+
+    // DEDUPLICATE by name — remove duplicates and invalid (undefined) patients
+    const dedup = deduplicarPacientes(mergedPacientes, mergedSessoes);
+    todosOsPacientes = dedup.pacientes;
+    todasAsSessoes = dedup.sessoes;
+
+    // Save clean result to localStorage
+    localStorage.setItem('aura_pacientes', JSON.stringify(todosOsPacientes));
+    localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+
+    // Clean up removed duplicates from Firebase
+    if(dedup.removedIds.length > 0) {
+      cleanupFirebase(dedup.removedIds);
+    }
+
+    // Sync any records that are in localStorage but NOT in Firebase
+    for(const p of todosOsPacientes) {
+      if(!firebasePacientes.find(fp => fp.id === p.id)) {
+        try { await db.collection('pacientes').doc(p.id).set(p); } catch(e) {}
+      }
+    }
+    for(const s of todasAsSessoes) {
+      if(!firebaseSessoes.find(fs => fs.id === s.id)) {
+        try { await db.collection('sessoes').doc(s.id).set(s); } catch(e) {}
+      }
+    }
+
+    // Carregar config
+    const cSnapshot = await db.collection('config').doc('financeiro').get();
+    if(cSnapshot.exists) {
+      const cfg = cSnapshot.data();
+      document.getElementById('custosAluguel').value = cfg.aluguel || 0;
+      document.getElementById('custosInternet').value = cfg.internet || 0;
+      document.getElementById('custosAguaLuz').value = cfg.aguaLuz || 0;
+      document.getElementById('custosSeguro').value = cfg.seguro || 0;
+      document.getElementById('custosOutros').value = cfg.outros || 0;
+      document.getElementById('metaMensal').value = cfg.metaMensal || 45000;
+    } else {
+      document.getElementById('metaMensal').value = 45000;
+    }
+
+    // Carregar config email
+    const eSnapshot = await db.collection('config').doc('email').get();
+    if(eSnapshot.exists) {
+      const cfg = eSnapshot.data();
+      document.getElementById('configEmail').value = cfg.email || '';
+      document.getElementById('configServiceId').value = cfg.serviceId || '';
+      document.getElementById('configTemplateId').value = cfg.templateId || '';
+      document.getElementById('configPublicKey').value = cfg.publicKey || '';
+    }
+
+    console.log('Firebase sync OK —', todosOsPacientes.length, 'pacientes,', todasAsSessoes.length, 'sessoes');
+
+    // REALTIME LISTENERS — auto-sync when another device makes changes
+    setupRealtimeListeners();
+
+  } catch(e) {
+    console.log('Firebase offline, usando localStorage', e);
+    // Even offline, deduplicate local data
+    if(todosOsPacientes.length > 0) {
+      const dedup = deduplicarPacientes(todosOsPacientes, todasAsSessoes);
+      todosOsPacientes = dedup.pacientes;
+      todasAsSessoes = dedup.sessoes;
+      localStorage.setItem('aura_pacientes', JSON.stringify(todosOsPacientes));
+      localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+    }
+  }
+
+  // Se não houver dados válidos, seed
+  if(todosOsPacientes.length === 0 && todasAsSessoes.length === 0) {
+    seedDadosIniciais();
+  }
+
+  renderDashboard();
+  preencherSelectPacientes();
+  renderTabelaSessoesRecentes();
+}
+
+function seedDadosIniciais() {
+  if(todosOsPacientes.length === 0) {
+    // Seed Josiele — Essencial 5x com 5% desconto = R$2.350
+    const josiele = {
+      id: 'p_' + Date.now(),
+      nome: 'Josiele',
+      tel: '',
+      nasc: '',
+      profissao: '',
+      pacote: 'essencial',
+      valorPago: 2350,
+      origem: 'dr-danilo',
+      profissional: 'dr-danilo',
+      historico: '',
+      objetivos: 'Pós-operatório',
+      notas: 'Fechou Essencial 5x com 5% de desconto. Pagamento à vista R$2.350.',
+      dataCriacao: '2026-04-14T15:00:00.000Z'
+    };
+
+    // Seed Francisca Adriana — Avulsa R$600 paga na hora
+    const francisca = {
+      id: 'p_' + (Date.now() + 1),
+      nome: 'Francisca Adriana',
+      tel: '',
+      nasc: '',
+      profissao: '',
+      pacote: 'avulsa',
+      valorPago: 600,
+      origem: 'dr-danilo',
+      profissional: 'dr-danilo',
+      historico: '',
+      objetivos: 'Pós-operatório',
+      notas: 'Sessão avulsa R$600. Pagamento à vista.',
+      dataCriacao: '2026-04-14T16:00:00.000Z'
+    };
+
+    // Seed Pamela Natiele Silva Mendes — Completo 10x, R$4.500
+    const pamela = {
+      id: 'p_' + (Date.now() + 2),
+      nome: 'Pamela Natiele Silva Mendes',
+      tel: '+55 (61) 5638-5758',
+      nasc: '',
+      profissao: '',
+      pacote: 'completo',
+      valorPago: 4500,
+      origem: 'dr-danilo',
+      profissional: 'dr-danilo',
+      historico: '',
+      objetivos: 'Pós-operatório',
+      notas: 'Completo 10x R$4.500. Pagamento à vista.',
+      dataCriacao: '2026-04-14T17:00:00.000Z'
+    };
+
+    todosOsPacientes = [josiele, francisca, pamela];
+    localStorage.setItem('aura_pacientes', JSON.stringify(todosOsPacientes));
+
+    // Seed sessões
+    const sessoes = [
+      {
+        id: 's_' + Date.now(),
+        pacienteId: josiele.id,
+        pacienteNome: 'Josiele',
+        data: '2026-04-14',
+        hora: '14:00',
+        duracao: 60,
+        status: 'realizada',
+        valor: 0,
+        notas: 'Sessão 1 de 5 — Essencial',
+        dataCriacao: '2026-04-14T15:00:00.000Z'
+      },
+      {
+        id: 's_' + (Date.now() + 1),
+        pacienteId: francisca.id,
+        pacienteNome: 'Francisca Adriana',
+        data: '2026-04-14',
+        hora: '16:00',
+        duracao: 60,
+        status: 'realizada',
+        valor: 0,
+        notas: 'Sessão avulsa realizada',
+        dataCriacao: '2026-04-14T16:00:00.000Z'
+      }
+    ];
+
+    todasAsSessoes = sessoes;
+    localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+  }
+}
+
+async function salvarNovoPaciente() {
+  const nome = document.getElementById('regNome')?.value?.trim();
+  const whatsapp = document.getElementById('regWhatsapp')?.value?.trim();
+  const email = document.getElementById('regEmail')?.value?.trim() || '';
+  const endereco = document.getElementById('regEndereco')?.value?.trim() || '';
+  const pacote = document.getElementById('regPacote')?.value;
+  const valorPago = parseFloat(document.getElementById('regValorPago')?.value) || 0;
+  const origem = document.getElementById('regOrigem')?.value;
+  const indicadoPor = document.getElementById('regIndicadoPor')?.value?.trim() || '';
+  const dataPrimeira = document.getElementById('regDataPrimeira')?.value || '';
+  const horaPrimeira = document.getElementById('regHoraPrimeira')?.value || '';
+  const obs = document.getElementById('regObs')?.value?.trim() || '';
+
+  if(!nome) return mostrarToast('Nome é obrigatório', 'error');
+  if(!whatsapp) return mostrarToast('WhatsApp é obrigatório', 'error');
+  if(!pacote) return mostrarToast('Selecione o pacote', 'error');
+  if(!origem) return mostrarToast('Selecione a origem', 'error');
+
+  // Check for duplicate name
+  const nomeNorm = nome.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  const duplicado = todosOsPacientes.find(p =>
+    p.nome.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '') === nomeNorm
+  );
+  if(duplicado) {
+    alert('Já existe um paciente com o nome "' + duplicado.nome + '". Use a aba Pacientes para editar o cadastro existente.');
+    return;
+  }
+
+  const paciente = {
+    id: 'p_' + Date.now(),
+    nome, tel: whatsapp, whatsapp, email, endereco,
+    nasc: '', sexo: '', cpf: '', profissao: '',
+    pacote, valorPago: valorPago || (PACOTES[pacote]?.preco || 0),
+    origem, indicadoPor,
+    profissional: 'dr-danilo',
+    dataPrimeira, horaPrimeira, observacoes: obs, notas: obs,
+    // Anamnese fields (empty until session day)
+    anamneseCompleta: false,
+    objetivo: '', caso: '',
+    doencas: '', cirurgias: '', medicamentos: '',
+    quimio: '', ohbAntes: '',
+    contras: {},
+    fuma: '', fumaQtd: '', bebe: '', atividade: '', alergias: '',
+    dataCriacao: new Date().toISOString()
+  };
+
+  // Push to array
+  todosOsPacientes.push(paciente);
+  // Save to localStorage IMMEDIATELY
+  localStorage.setItem('aura_pacientes', JSON.stringify(todosOsPacientes));
+
+  // Save to Firebase with await
+  if(db) {
+    try {
+      await db.collection('pacientes').doc(paciente.id).set(paciente);
+    } catch(e) {
+      console.log('Firebase save error', e);
+    }
+  }
+
+  // Auto-create first session if date and time provided
+  if(dataPrimeira && horaPrimeira) {
+    const primeiraSessao = {
+      id: 's_' + (Date.now() + 1),
+      pacienteId: paciente.id,
+      pacienteNome: nome,
+      data: dataPrimeira,
+      hora: horaPrimeira,
+      duracao: 60,
+      status: 'agendada',
+      valor: 0,
+      notas: 'Primeira sessão agendada automaticamente',
+      dataCriacao: new Date().toISOString()
+    };
+    todasAsSessoes.push(primeiraSessao);
+    localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+    if(db) {
+      try {
+        await db.collection('sessoes').doc(primeiraSessao.id).set(primeiraSessao);
+      } catch(e) {}
+    }
+  }
+
+  // Also save sessions to localStorage
+  localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+
+  // Clear form
+  ['regNome','regWhatsapp','regEmail','regEndereco','regValorPago','regIndicadoPor','regObs','regDataPrimeira'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.value = '';
+  });
+  ['regPacote','regOrigem','regHoraPrimeira'].forEach(id => {
+    const el = document.getElementById(id);
+    if(el) el.selectedIndex = 0;
+  });
+
+  // Show toast and redirect
+  mostrarToast('✓ Paciente ' + nome + ' cadastrado com sucesso!');
+  setTimeout(() => {
+    goTo('dashboard');
+    renderDashboard();
+    renderPacientes();
+    preencherSelectPacientes();
+  }, 500);
+}
+
+// (Old salvarAnamnese/limparFormAnamnese removed — using salvarNovoPaciente for quick registration)
+
+async function salvarSessao() {
+  const pacienteId = document.getElementById('sessaoPaciente').value;
+  const data = document.getElementById('sessaoData').value;
+  const horario = document.getElementById('sessaoHorario').value;
+  const status = document.getElementById('sessaoStatus').value;
+
+  if(!pacienteId || !data || !horario || !status) {
+    alert('Preencha os campos obrigatórios');
+    return;
+  }
+
+  const paciente = todosOsPacientes.find(p => p.id === pacienteId);
+  if(!paciente) {
+    alert('Paciente não encontrado. Atualize a página e tente novamente.');
+    return;
+  }
+
+  // Check if patient has remaining sessions in their package
+  const totalPacote = PACOTES[paciente.pacote]?.sessoes || 1;
+  const sessoesFeitas = todasAsSessoes.filter(s => s.pacienteId === pacienteId && s.status === 'realizada').length;
+  if(status === 'realizada' && sessoesFeitas >= totalPacote) {
+    const continuar = confirm('⚠️ ' + paciente.nome + ' já completou todas as ' + totalPacote + ' sessões do pacote ' + (PACOTES[paciente.pacote]?.nome || paciente.pacote) + '.\n\nDeseja registrar uma sessão adicional mesmo assim?');
+    if(!continuar) return;
+  }
+
+  const valor = PACOTES[paciente.pacote]?.preco / PACOTES[paciente.pacote]?.sessoes || 0;
+  const notas = document.getElementById('sessaoObservacoes').value || '';
+
+  // Check if there's already an existing session for this patient+date+hour (e.g., auto-created "agendada")
+  const existente = todasAsSessoes.find(s =>
+    s.pacienteId === pacienteId && s.data === data && s.hora === horario
+  );
+
+  if(existente) {
+    // Update existing session instead of creating duplicate
+    existente.status = status;
+    existente.notas = notas || existente.notas;
+    existente.pacienteNome = paciente.nome;
+    localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+    if(db) {
+      try { await db.collection('sessoes').doc(existente.id).set(existente, { merge: true }); } catch(e) {}
+    }
+    mostrarToast('✓ Sessão atualizada para ' + status + '!');
+  } else {
+    // Create new session
+    const novaSessao = {
+      pacienteId,
+      pacienteNome: paciente.nome || '—',
+      data,
+      hora: horario,
+      duracao: 60,
+      status,
+      valor,
+      notas,
+      dataCriacao: new Date().toISOString()
+    };
+
+    try {
+      if(db) {
+        const ref = await db.collection('sessoes').add(novaSessao);
+        novaSessao.id = ref.id;
+      } else {
+        novaSessao.id = 's_' + Date.now();
+      }
+      todasAsSessoes.push(novaSessao);
+      localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+    } catch(e) {
+      novaSessao.id = 's_' + Date.now();
+      todasAsSessoes.push(novaSessao);
+      localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+    }
+    mostrarToast('✓ Sessão registrada com sucesso!');
+  }
+
+  // Clear form and re-render
+  setTimeout(() => {
+    document.getElementById('sessaoPaciente').value = '';
+    document.getElementById('sessaoData').value = getHojeStr();
+    document.getElementById('sessaoHorario').value = '';
+    document.getElementById('sessaoStatus').value = '';
+    document.getElementById('sessaoObservacoes').value = '';
+    const info = document.getElementById('infoPacienteSessao');
+    if(info) info.style.display = 'none';
+
+    renderDashboard();
+    renderPacientes();
+    renderTabelaSessoesRecentes();
+    renderAgenda();
+    renderTarefas();
+  }, 300);
+}
+
+function preencherSelectPacientes() {
+  // Populate all patient selects
+  const selects = [
+    document.getElementById('sessaoPaciente'),
+    document.getElementById('anamSelectPaciente')
+  ];
+  selects.forEach(select => {
+    if(!select) return;
+    const currentVal = select.value; // preserve selection
+    select.innerHTML = '<option value="">Selecione</option>';
+    todosOsPacientes.forEach(p => {
+      const opt = document.createElement('option');
+      opt.value = p.id;
+      opt.textContent = p.nome;
+      select.appendChild(opt);
+    });
+    if(currentVal) select.value = currentVal; // restore selection
+  });
+}
+
+function renderTabelaSessoesRecentes() {
+  const tbody = document.getElementById('tabelaSessoesRecentes');
+  if(!tbody) return; // Element doesn't exist yet
+
+  // Pegar últimas 10 sessões (ordenadas por data descendente)
+  const ultimas = [...todasAsSessoes]
+    .sort((a, b) => new Date(b.data) - new Date(a.data))
+    .slice(0, 10);
+
+  tbody.innerHTML = ultimas.map(s => {
+    const dataObj = parseDataLocal(s.data);
+    const dataFormatada = dataObj.toLocaleDateString('pt-BR');
+    const status = s.status || 'Agendada';
+    const statusColor = status === 'realizada' ? 'var(--green)' : status === 'cancelou' ? 'var(--red)' : status === 'noshow' ? 'var(--orange)' : 'var(--text-muted)';
+
+    return `
+      <tr style="border-bottom: 1px solid var(--border);">
+        <td style="padding: 12px; color: var(--text);">${getNomePaciente(s)}</td>
+        <td style="padding: 12px; color: var(--text);">${dataFormatada}</td>
+        <td style="padding: 12px; color: var(--text);">${s.horario || s.hora || 'N/A'}</td>
+        <td style="padding: 12px; color: ${statusColor}; font-weight: 600;">${status.charAt(0).toUpperCase() + status.slice(1).replace('-', ' ')}</td>
+      </tr>
+    `;
+  }).join('');
+
+  if(ultimas.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="padding: 20px; text-align: center; color: var(--text-muted);">Nenhuma sessão registrada</td></tr>';
+  }
+}
+
+function mostrarInfoPacienteSessao() {
+  const info = document.getElementById('infoPacienteSessao');
+  const pacienteId = document.getElementById('sessaoPaciente').value;
+  if(!pacienteId) { info.style.display = 'none'; return; }
+
+  const p = todosOsPacientes.find(x => x.id === pacienteId);
+  if(!p) { info.style.display = 'none'; return; }
+
+  const totalPacote = PACOTES[p.pacote]?.sessoes || 1;
+  const feitas = todasAsSessoes.filter(s => s.pacienteId === pacienteId && s.status === 'realizada').length;
+  const restantes = Math.max(0, totalPacote - feitas);
+  const pkgNome = PACOTES[p.pacote]?.nome || p.pacote;
+
+  info.style.display = 'block';
+  info.innerHTML = `<strong>${pkgNome}</strong> — ${feitas}/${totalPacote} sessões realizadas, <strong style="color:${restantes > 0 ? 'var(--green)' : 'var(--red)'}">${restantes} restante(s)</strong>`;
+}
+
+function inicializarFormSessao() {
+  // Set today's date as default
+  const dataStr = getHojeStr();
+  document.getElementById('sessaoData').value = dataStr;
+  preencherSelectPacientes();
+  renderTabelaSessoesRecentes();
+}
+
+// ==================== DASHBOARD ====================
+
+function renderDashboard() {
+  const hoje = new Date();
+  const inicioSemana = new Date(hoje);
+  inicioSemana.setDate(hoje.getDate() - hoje.getDay());
+
+  // Total pacientes
+  document.getElementById('totalPacientes').textContent = todosOsPacientes.length;
+
+  // Pacientes ativos (com sessão nos últimos 7 dias)
+  const ativos = todosOsPacientes.filter(p => {
+    const sessoesPaciente = todasAsSessoes.filter(s => s.pacienteId === p.id && s.status === 'realizada');
+    if(sessoesPaciente.length === 0) return false;
+    const ultimaSessao = new Date(Math.max(...sessoesPaciente.map(s => new Date(s.data + ' ' + s.hora).getTime())));
+    const diasAtras = (hoje - ultimaSessao) / (1000 * 60 * 60 * 24);
+    return diasAtras <= 7;
+  });
+  document.getElementById('pacientesAtivos').textContent = ativos.length;
+
+  // Sessões do mês
+  const sessoesMes = todasAsSessoes.filter(s => {
+    const d = parseDataLocal(s.data);
+    return d.getMonth() === hoje.getMonth() && d.getFullYear() === hoje.getFullYear();
+  });
+  document.getElementById('sessoesMes').textContent = sessoesMes.length;
+
+  // Faturamento do mês — baseado no valorPago dos pacientes (pagamento upfront)
+  const pacientesMes = todosOsPacientes.filter(p => {
+    const d = new Date(p.dataCriacao);
+    return d.getMonth() === hoje.getMonth() && d.getFullYear() === hoje.getFullYear();
+  });
+  const faturaMes = pacientesMes.reduce((sum, p) => sum + (p.valorPago || PACOTES[p.pacote]?.preco || 0), 0);
+  document.getElementById('faturamentoMes').textContent = 'R$' + faturaMes.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+  // Sessões da semana
+  const sessoesSemana = todasAsSessoes.filter(s => {
+    const d = parseDataLocal(s.data);
+    return d >= inicioSemana && d <= hoje && s.status === 'realizada';
+  });
+  document.getElementById('sessoesSemana').textContent = sessoesSemana.length;
+
+  // Faturamento da semana — baseado no valorPago dos pacientes criados na semana
+  const pacientesSemana = todosOsPacientes.filter(p => {
+    const d = new Date(p.dataCriacao);
+    return d >= inicioSemana && d <= hoje;
+  });
+  const faturaSemana = pacientesSemana.reduce((sum, p) => sum + (p.valorPago || PACOTES[p.pacote]?.preco || 0), 0);
+  document.getElementById('faturamentoSemana').textContent = 'R$' + faturaSemana.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+  // Projeção mensal
+  const diasDecorridos = hoje.getDate();
+  const projecao = (faturaMes / diasDecorridos) * 30;
+  document.getElementById('projecaoMensal').textContent = 'R$' + projecao.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+
+  // Meta atingida
+  const metaMensal = parseFloat(document.getElementById('metaMensal').value) || 45000;
+  const metaPercento = (faturaMes / metaMensal * 100).toFixed(0);
+  document.getElementById('metaCumprida').textContent = metaPercento + '%';
+
+  // Próximas sessões
+  const proximasSessoes = todasAsSessoes
+    .filter(s => {
+      const d = parseDataLocal(s.data);
+      return d >= hoje && d <= new Date(hoje.getTime() + 7 * 24 * 60 * 60 * 1000);
+    })
+    .sort((a, b) => new Date(a.data + ' ' + a.hora) - new Date(b.data + ' ' + b.hora))
+    .slice(0, 5);
+
+  const tbody = document.getElementById('proximasSessoesTbody');
+  if(proximasSessoes.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Nenhuma sessão agendada</td></tr>';
+  } else {
+    tbody.innerHTML = proximasSessoes.map(s => `
+      <tr>
+        <td>${getNomePaciente(s)}</td>
+        <td>${parseDataLocal(s.data).toLocaleDateString('pt-BR')} ${s.hora}</td>
+        <td>${todosOsPacientes.find(p => p.id === s.pacienteId)?.pacote || '-'}</td>
+        <td><span class="badge b-${s.status === 'realizada' ? 'green' : s.status === 'agendada' ? 'blue' : 'red'}">${s.status}</span></td>
+      </tr>
+    `).join('');
+  }
+
+  // Pacientes com baixa adesão (inativo > 7 dias)
+  const baixaAdesao = todosOsPacientes.filter(p => {
+    const sessoesPaciente = todasAsSessoes.filter(s => s.pacienteId === p.id && s.status === 'realizada');
+    if(sessoesPaciente.length === 0) return true;
+    const ultimaSessao = new Date(Math.max(...sessoesPaciente.map(s => new Date(s.data + ' ' + s.hora).getTime())));
+    const diasAtras = (hoje - ultimaSessao) / (1000 * 60 * 60 * 24);
+    return diasAtras > 7;
+  });
+
+  const tbodyAdesao = document.getElementById('baixaAdesaoTbody');
+  if(baixaAdesao.length === 0) {
+    tbodyAdesao.innerHTML = '<tr><td colspan="3" style="text-align:center;color:var(--text-muted)">Nenhum paciente com baixa adesão</td></tr>';
+  } else {
+    tbodyAdesao.innerHTML = baixaAdesao.map(p => {
+      const sessoesPaciente = todasAsSessoes.filter(s => s.pacienteId === p.id && s.status === 'realizada');
+      const ultimaSessao = sessoesPaciente.length > 0 ? new Date(Math.max(...sessoesPaciente.map(s => new Date(s.data + ' ' + s.hora).getTime()))) : null;
+      const diasAtras = ultimaSessao ? Math.floor((hoje - ultimaSessao) / (1000 * 60 * 60 * 24)) : 'nunca';
+      return `
+        <tr>
+          <td>${p.nome}</td>
+          <td>${diasAtras === 'nunca' ? 'Nunca' : diasAtras + ' dias'}</td>
+          <td><button class="btn-sm btn" onclick="contatarPaciente('${p.id}')">Contatar</button></td>
+        </tr>
+      `;
+    }).join('');
+  }
+
+  // Últimas vendas (últimos 10 pacientes cadastrados, ordenados por data)
+  const ultimasVendas = [...todosOsPacientes]
+    .sort((a,b) => new Date(b.dataCriacao) - new Date(a.dataCriacao))
+    .slice(0, 10);
+
+  const vendasDashTbody = document.getElementById('ultimasVendasTbody');
+  if(ultimasVendas.length === 0) {
+    vendasDashTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Nenhuma venda registrada</td></tr>';
+  } else {
+    const origemMap = {'dr-danilo':'Dr. Danilo','instagram':'Instagram','google':'Google','indicacao':'Indicação','parceiro':'Parceiro','influencer':'Influenciadora','outro':'Outro'};
+    vendasDashTbody.innerHTML = ultimasVendas.map(p => {
+      const pkgNome = PACOTES[p.pacote]?.nome || p.pacote || '-';
+      const valor = (p.valorPago || 0).toLocaleString('pt-BR', {minimumFractionDigits:2});
+      const dataF = p.dataCriacao ? new Date(p.dataCriacao).toLocaleDateString('pt-BR') : '-';
+      return '<tr><td><strong>'+p.nome+'</strong></td><td>'+pkgNome+'</td><td>R$'+valor+'</td><td>'+(origemMap[p.origem]||p.origem||'-')+'</td><td>'+dataF+'</td></tr>';
+    }).join('');
+  }
+}
+
+function contatarPaciente(pacienteId) {
+  const p = todosOsPacientes.find(x => x.id === pacienteId);
+  if(!p) return;
+  const tel = (p.whatsapp || p.tel || '').replace(/\D/g, '');
+  if(!tel) { alert('Este paciente não possui telefone cadastrado.'); return; }
+  window.open(`https://wa.me/${tel}`, '_blank');
+}
+
+// ==================== PACIENTES ====================
+
+function renderPacientes() {
+  const tbody = document.getElementById('pacientesTbody');
+  const hoje = new Date();
+
+  tbody.innerHTML = todosOsPacientes.map(p => {
+    const sessoesPaciente = todasAsSessoes.filter(s => s.pacienteId === p.id);
+    const sessoesConcluidas = sessoesPaciente.filter(s => s.status === 'realizada').length;
+    const totalSessoes = PACOTES[p.pacote]?.sessoes || 1;
+    const progresso = Math.round((sessoesConcluidas / totalSessoes) * 100);
+
+    return `
+      <tr>
+        <td><strong>${p.nome}</strong></td>
+        <td>${PACOTES[p.pacote]?.nome || p.pacote}</td>
+        <td>${sessoesConcluidas}/${totalSessoes}</td>
+        <td>
+          <div style="width:100px;height:6px;background:var(--border);border-radius:3px;overflow:hidden">
+            <div style="height:100%;width:${progresso}%;background:var(--green)"></div>
+          </div>
+          ${progresso}%
+        </td>
+        <td>${p.origem}</td>
+        <td><span class="badge b-${sessoesConcluidas < totalSessoes ? 'blue' : 'green'}">${sessoesConcluidas < totalSessoes ? 'Ativo' : 'Concluído'}</span></td>
+        <td>
+          <button class="btn-sm btn-ghost" onclick="abrirPerfil('${p.id}')">Perfil</button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+}
+
+function abrirPerfil(pacienteId) {
+  const p = todosOsPacientes.find(x => x.id === pacienteId);
+  if(!p) return;
+
+  const hoje = new Date();
+  const sessoesPaciente = todasAsSessoes.filter(s => s.pacienteId === p.id);
+  const sessoesConcluidas = sessoesPaciente.filter(s => s.status === 'realizada').length;
+  const totalSessoes = PACOTES[p.pacote]?.sessoes || 1;
+  const progresso = Math.round((sessoesConcluidas / totalSessoes) * 100);
+
+  const modal = document.createElement('div');
+  modal.className = 'modal show';
+  modal.innerHTML = `
+    <div class="modal-content">
+      <button class="modal-close" onclick="this.parentElement.parentElement.remove()">×</button>
+      <div class="profile-header">
+        <div class="profile-avatar">${p.nome[0]}</div>
+        <div class="profile-info">
+          <div class="profile-name">${p.nome}</div>
+          <div class="profile-sub">${PACOTES[p.pacote]?.nome || p.pacote} • ${sessoesConcluidas}/${totalSessoes} sessões</div>
+        </div>
+      </div>
+
+      ${!p.anamneseCompleta ? `<div style="background:var(--orange-bg);border:1px solid #FFE0B2;border-radius:10px;padding:14px;margin-bottom:16px;display:flex;align-items:center;gap:10px">
+        <span style="font-size:1.2em">⚠️</span>
+        <div>
+          <strong style="color:var(--orange)">Anamnese pendente</strong>
+          <div style="font-size:.84em;color:var(--text-light)">A ficha médica deve ser preenchida antes da primeira sessão</div>
+        </div>
+        <button class="btn btn-sm" style="margin-left:auto" onclick="abrirAnamnese('${p.id}')">Fazer Anamnese</button>
+      </div>` : `<div style="background:var(--green-bg);border-radius:10px;padding:10px 14px;margin-bottom:16px;display:flex;align-items:center;gap:8px">
+        <span>✅</span>
+        <span style="color:var(--green);font-size:.88em;font-weight:600">Anamnese completa</span>
+      </div>`}
+
+      <div style="background:var(--bg);padding:12px;border-radius:var(--radius);margin-bottom:16px">
+        <div style="font-size:.8em;color:var(--text-muted);margin-bottom:8px">PROGRESSO</div>
+        <div style="width:100%;height:8px;background:var(--border);border-radius:4px;overflow:hidden;margin-bottom:8px">
+          <div style="height:100%;width:${progresso}%;background:var(--green)"></div>
+        </div>
+        <div style="text-align:center;font-weight:600;color:var(--text)">${progresso}% Completo</div>
+      </div>
+
+      <div class="form-grid">
+        <div class="fg"><label>Telefone</label><div style="padding:8px;background:var(--bg);border-radius:6px">${p.whatsapp || p.tel || '-'}</div></div>
+        <div class="fg"><label>Data Nascimento</label><div style="padding:8px;background:var(--bg);border-radius:6px">${p.nasc ? new Date(p.nasc).toLocaleDateString('pt-BR') : '-'}</div></div>
+        <div class="fg"><label>Profissão</label><div style="padding:8px;background:var(--bg);border-radius:6px">${p.profissao || '-'}</div></div>
+        <div class="fg"><label>Origem</label><div style="padding:8px;background:var(--bg);border-radius:6px">${p.origem}</div></div>
+        ${p.indicadoPor ? `<div class="fg"><label>Indicado por</label><div style="padding:8px;background:var(--bg);border-radius:6px">${p.indicadoPor}</div></div>` : ''}
+        <div class="fg"><label>Valor Pago</label><div style="padding:8px;background:var(--bg);border-radius:6px">R$ ${(p.valorPago || PACOTES[p.pacote]?.preco || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</div></div>
+      </div>
+
+      <div class="btn-group">
+        <a href="https://wa.me/55${(p.whatsapp || p.tel || '').replace(/\D/g, '')}" target="_blank" class="btn">💬 WhatsApp</a>
+        <button class="btn" onclick="editarPaciente('${p.id}')">✏️ Editar</button>
+        <button class="btn btn-danger" onclick="deletarPaciente('${p.id}')">🗑️ Deletar</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
+function abrirAnamnese(pacienteId) {
+  const p = todosOsPacientes.find(x => x.id === pacienteId);
+  if(!p) return;
+
+  // Find the profile modal and remove it
+  const modal = document.querySelector('.modal');
+  if(modal) modal.remove();
+
+  const contras = p.contras || {};
+
+  const formHTML = `
+    <div style="max-height:600px;overflow-y:auto;padding-right:10px">
+      <div style="background:#F9F6F0;border-radius:10px;padding:14px;margin-bottom:16px">
+        <div style="font-weight:600;color:var(--accent);font-size:.88em;margin-bottom:12px">Objetivo com a OHB</div>
+        <div class="form-grid">
+          <div class="fg-full"><label>Objetivo Principal</label>
+            <select id="anamObjetivo" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+              <option value="">Selecione</option>
+              <option value="pos-operatorio" ${p.objetivo === 'pos-operatorio' ? 'selected' : ''}>Pós-operatório</option>
+              <option value="cicatrizacao" ${p.objetivo === 'cicatrizacao' ? 'selected' : ''}>Cicatrização</option>
+              <option value="dor-cronica" ${p.objetivo === 'dor-cronica' ? 'selected' : ''}>Dor crônica</option>
+              <option value="performance" ${p.objetivo === 'performance' ? 'selected' : ''}>Performance esportiva</option>
+              <option value="antiaging" ${p.objetivo === 'antiaging' ? 'selected' : ''}>Anti-aging/Longevidade</option>
+              <option value="bemstar" ${p.objetivo === 'bemstar' ? 'selected' : ''}>Bem-estar geral</option>
+              <option value="outro" ${p.objetivo === 'outro' ? 'selected' : ''}>Outro</option>
+            </select>
+          </div>
+          <div class="fg-full"><label>Descreva seu caso</label>
+            <textarea id="anamCaso" rows="3" placeholder="Conte-nos mais sobre sua situação..." style="width:100%;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit;resize:vertical">${p.caso || ''}</textarea>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:#F9F6F0;border-radius:10px;padding:14px;margin-bottom:16px">
+        <div style="font-weight:600;color:var(--accent);font-size:.88em;margin-bottom:12px">Histórico Médico</div>
+        <div class="form-grid">
+          <div class="fg-full"><label>Doenças crônicas</label><input type="text" id="anamDoencas" value="${p.doencas || ''}" placeholder="ex: Hipertensão, Diabetes" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit"></div>
+          <div class="fg-full"><label>Cirurgias recentes</label><input type="text" id="anamCirurgias" value="${p.cirurgias || ''}" placeholder="ex: Apendicectomia em 2024" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit"></div>
+          <div class="fg-full"><label>Medicamentos em uso</label><input type="text" id="anamMedicamentos" value="${p.medicamentos || ''}" placeholder="Liste os medicamentos" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit"></div>
+          <div class="fg"><label>Já fez quimioterapia?</label>
+            <select id="anamQuimio" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+              <option value="">Selecione</option>
+              <option value="nao" ${p.quimio === 'nao' ? 'selected' : ''}>Não</option>
+              <option value="sim" ${p.quimio === 'sim' ? 'selected' : ''}>Sim</option>
+            </select>
+          </div>
+          <div class="fg"><label>Já fez OHB antes?</label>
+            <select id="anamOhbAntes" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+              <option value="">Selecione</option>
+              <option value="nao" ${p.ohbAntes === 'nao' ? 'selected' : ''}>Não</option>
+              <option value="sim" ${p.ohbAntes === 'sim' ? 'selected' : ''}>Sim</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:#F9F6F0;border-radius:10px;padding:14px;margin-bottom:16px">
+        <div style="font-weight:600;color:var(--accent);font-size:.88em;margin-bottom:12px">Contraindicações</div>
+        <div style="display:grid;gap:10px">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:white;border-radius:6px">
+            <span style="font-size:.9em">Pneumotórax (atual ou histórico)</span>
+            <div style="display:flex;gap:8px">
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contPneumotorax" value="nao" ${contras.pneumotorax === false ? 'checked' : ''}> Não</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contPneumotorax" value="sim" ${contras.pneumotorax === true ? 'checked' : ''}> Sim</label>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:white;border-radius:6px">
+            <span style="font-size:.9em">Claustrofobia</span>
+            <div style="display:flex;gap:8px">
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contClaustro" value="nao" ${contras.claustrofobia === false ? 'checked' : ''}> Não</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contClaustro" value="sim" ${contras.claustrofobia === true ? 'checked' : ''}> Sim</label>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:white;border-radius:6px">
+            <span style="font-size:.9em">Epilepsia ou convulsões</span>
+            <div style="display:flex;gap:8px">
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contEpilepsia" value="nao" ${contras.epilepsia === false ? 'checked' : ''}> Não</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contEpilepsia" value="sim" ${contras.epilepsia === true ? 'checked' : ''}> Sim</label>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:white;border-radius:6px">
+            <span style="font-size:.9em">Doença pulmonar crônica (DPOC)</span>
+            <div style="display:flex;gap:8px">
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contDpoc" value="nao" ${contras.dpoc === false ? 'checked' : ''}> Não</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contDpoc" value="sim" ${contras.dpoc === true ? 'checked' : ''}> Sim</label>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:white;border-radius:6px">
+            <span style="font-size:.9em">Infecção ativa de vias aéreas</span>
+            <div style="display:flex;gap:8px">
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contInfeccao" value="nao" ${contras.infeccao === false ? 'checked' : ''}> Não</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contInfeccao" value="sim" ${contras.infeccao === true ? 'checked' : ''}> Sim</label>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:white;border-radius:6px">
+            <span style="font-size:.9em">Febre nas últimas 48h</span>
+            <div style="display:flex;gap:8px">
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contFebre" value="nao" ${contras.febre === false ? 'checked' : ''}> Não</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contFebre" value="sim" ${contras.febre === true ? 'checked' : ''}> Sim</label>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:white;border-radius:6px">
+            <span style="font-size:.9em">Gravidez ou suspeita</span>
+            <div style="display:flex;gap:8px">
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contGravidez" value="nao" ${contras.gravidez === false ? 'checked' : ''}> Não</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contGravidez" value="sim" ${contras.gravidez === true ? 'checked' : ''}> Sim</label>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:white;border-radius:6px">
+            <span style="font-size:.9em">Diabetes descontrolada</span>
+            <div style="display:flex;gap:8px">
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contDiabetes" value="nao" ${contras.diabetes === false ? 'checked' : ''}> Não</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contDiabetes" value="sim" ${contras.diabetes === true ? 'checked' : ''}> Sim</label>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:white;border-radius:6px">
+            <span style="font-size:.9em">Implante coclear ou dispositivo</span>
+            <div style="display:flex;gap:8px">
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contImplante" value="nao" ${contras.implante === false ? 'checked' : ''}> Não</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contImplante" value="sim" ${contras.implante === true ? 'checked' : ''}> Sim</label>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:white;border-radius:6px">
+            <span style="font-size:.9em">Uso de Bleomicina ou Doxorrubicina</span>
+            <div style="display:flex;gap:8px">
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contQuimio" value="nao" ${contras.quimio === false ? 'checked' : ''}> Não</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contQuimio" value="sim" ${contras.quimio === true ? 'checked' : ''}> Sim</label>
+            </div>
+          </div>
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:10px;background:white;border-radius:6px">
+            <span style="font-size:.9em">Marcapasso cardíaco</span>
+            <div style="display:flex;gap:8px">
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contMarcapasso" value="nao" ${contras.marcapasso === false ? 'checked' : ''}> Não</label>
+              <label style="display:flex;align-items:center;gap:4px;font-size:.85em"><input type="radio" name="contMarcapasso" value="sim" ${contras.marcapasso === true ? 'checked' : ''}> Sim</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="background:#F9F6F0;border-radius:10px;padding:14px;margin-bottom:16px">
+        <div style="font-weight:600;color:var(--accent);font-size:.88em;margin-bottom:12px">Hábitos de Vida</div>
+        <div class="form-grid">
+          <div class="fg"><label>Fumante?</label>
+            <select id="anamFuma" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+              <option value="">Selecione</option>
+              <option value="nao" ${p.fuma === 'nao' ? 'selected' : ''}>Não</option>
+              <option value="sim" ${p.fuma === 'sim' ? 'selected' : ''}>Sim</option>
+            </select>
+          </div>
+          <div class="fg"><label>Se sim, quantos/dia</label><input type="text" id="anamFumaQtd" value="${p.fumaQtd || ''}" placeholder="ex: 5" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit"></div>
+          <div class="fg"><label>Bebida alcoólica?</label>
+            <select id="anamBebe" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+              <option value="">Selecione</option>
+              <option value="nao" ${p.bebe === 'nao' ? 'selected' : ''}>Não</option>
+              <option value="socialmente" ${p.bebe === 'socialmente' ? 'selected' : ''}>Socialmente</option>
+              <option value="frequentemente" ${p.bebe === 'frequentemente' ? 'selected' : ''}>Frequentemente</option>
+            </select>
+          </div>
+          <div class="fg"><label>Atividade física?</label>
+            <select id="anamAtividade" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+              <option value="">Selecione</option>
+              <option value="nao" ${p.atividade === 'nao' ? 'selected' : ''}>Não</option>
+              <option value="1-2x" ${p.atividade === '1-2x' ? 'selected' : ''}>1-2x semana</option>
+              <option value="3-4x" ${p.atividade === '3-4x' ? 'selected' : ''}>3-4x semana</option>
+              <option value="5+" ${p.atividade === '5+' ? 'selected' : ''}>5+ por semana</option>
+            </select>
+          </div>
+          <div class="fg-full"><label>Alergias conhecidas</label><input type="text" id="anamAlergias" value="${p.alergias || ''}" placeholder="ex: Penicilina, Látex" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit"></div>
+        </div>
+      </div>
+
+      <div style="background:#F9F6F0;border-radius:10px;padding:14px;margin-bottom:16px">
+        <div style="font-weight:600;color:var(--accent);font-size:.88em;margin-bottom:12px">Dados Complementares</div>
+        <div class="form-grid">
+          <div class="fg"><label>Data de Nascimento</label><input type="date" id="anamNasc" value="${p.nasc || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit"></div>
+          <div class="fg"><label>Sexo</label>
+            <select id="anamSexo" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+              <option value="">Selecione</option>
+              <option value="feminino" ${p.sexo === 'feminino' ? 'selected' : ''}>Feminino</option>
+              <option value="masculino" ${p.sexo === 'masculino' ? 'selected' : ''}>Masculino</option>
+              <option value="outro" ${p.sexo === 'outro' ? 'selected' : ''}>Outro</option>
+            </select>
+          </div>
+          <div class="fg"><label>CPF</label><input type="text" id="anamCpf" value="${p.cpf || ''}" placeholder="000.000.000-00" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit"></div>
+          <div class="fg"><label>Profissão</label><input type="text" id="anamProfissao" value="${p.profissao || ''}" placeholder="ex: Empresária" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit"></div>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+      <button class="btn" onclick="salvarAnamnesePaciente('${p.id}')">Salvar Anamnese</button>
+      <button class="btn" style="background: transparent; color: var(--accent); border: 1px solid var(--accent);" onclick="document.getElementById('modalAnamnese').style.display='none'">Cancelar</button>
+    </div>
+  `;
+
+  document.getElementById('modalAnamneseTitle').textContent = 'Ficha de Anamnese — ' + p.nome;
+  document.getElementById('modalAnamneseBody').innerHTML = formHTML;
+  document.getElementById('modalAnamnese').style.display = 'flex';
+}
+
+async function salvarAnamnesePaciente(pacienteId) {
+  const paciente = todosOsPacientes.find(p => p.id === pacienteId);
+  if(!paciente) return;
+
+  const contras = {
+    pneumotorax: document.querySelector('input[name="contPneumotorax"]:checked')?.value === 'sim',
+    claustrofobia: document.querySelector('input[name="contClaustro"]:checked')?.value === 'sim',
+    epilepsia: document.querySelector('input[name="contEpilepsia"]:checked')?.value === 'sim',
+    dpoc: document.querySelector('input[name="contDpoc"]:checked')?.value === 'sim',
+    infeccao: document.querySelector('input[name="contInfeccao"]:checked')?.value === 'sim',
+    febre: document.querySelector('input[name="contFebre"]:checked')?.value === 'sim',
+    gravidez: document.querySelector('input[name="contGravidez"]:checked')?.value === 'sim',
+    diabetes: document.querySelector('input[name="contDiabetes"]:checked')?.value === 'sim',
+    implante: document.querySelector('input[name="contImplante"]:checked')?.value === 'sim',
+    quimio: document.querySelector('input[name="contQuimio"]:checked')?.value === 'sim',
+    marcapasso: document.querySelector('input[name="contMarcapasso"]:checked')?.value === 'sim'
+  };
+
+  paciente.anamneseCompleta = true;
+  paciente.objetivo = document.getElementById('anamObjetivo').value || '';
+  paciente.caso = document.getElementById('anamCaso').value || '';
+  paciente.doencas = document.getElementById('anamDoencas').value || '';
+  paciente.cirurgias = document.getElementById('anamCirurgias').value || '';
+  paciente.medicamentos = document.getElementById('anamMedicamentos').value || '';
+  paciente.quimio = document.getElementById('anamQuimio').value || '';
+  paciente.ohbAntes = document.getElementById('anamOhbAntes').value || '';
+  paciente.contras = contras;
+  paciente.fuma = document.getElementById('anamFuma').value || '';
+  paciente.fumaQtd = document.getElementById('anamFumaQtd').value || '';
+  paciente.bebe = document.getElementById('anamBebe').value || '';
+  paciente.atividade = document.getElementById('anamAtividade').value || '';
+  paciente.alergias = document.getElementById('anamAlergias').value || '';
+  paciente.nasc = document.getElementById('anamNasc').value || '';
+  paciente.sexo = document.getElementById('anamSexo').value || '';
+  paciente.cpf = document.getElementById('anamCpf').value || '';
+  paciente.profissao = document.getElementById('anamProfissao').value || '';
+
+  // Always save locally first
+  localStorage.setItem('aura_pacientes', JSON.stringify(todosOsPacientes));
+
+  // Try Firebase
+  if(db) {
+    try {
+      await db.collection('pacientes').doc(pacienteId).set(paciente, { merge: true });
+    } catch(e) {
+      console.log('Firebase update error (saving locally):', e);
+    }
+  }
+
+  mostrarToast('Anamnese salva com sucesso!');
+  document.getElementById('modalAnamnese').style.display = 'none';
+  renderPacientes();
+}
+
+function editarPaciente(pacienteId) {
+  const p = todosOsPacientes.find(x => x.id === pacienteId);
+  if(!p) return;
+
+  // Close profile modal if open
+  const modal = document.querySelector('.modal');
+  if(modal) modal.remove();
+
+  // Generate form HTML
+  const formHTML = `
+    <div class="form-grid">
+      <div class="field-card">
+        <label>Nome Completo *</label>
+        <input type="text" id="editNome" value="${p.nome || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+      </div>
+      <div class="field-row">
+        <div class="field-card">
+          <label>Data de Nascimento</label>
+          <input type="date" id="editNasc" value="${p.nasc || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+        </div>
+        <div class="field-card">
+          <label>Sexo</label>
+          <select id="editSexo" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+            <option value="">Selecione</option>
+            <option value="feminino" ${p.sexo === 'feminino' ? 'selected' : ''}>Feminino</option>
+            <option value="masculino" ${p.sexo === 'masculino' ? 'selected' : ''}>Masculino</option>
+            <option value="outro" ${p.sexo === 'outro' ? 'selected' : ''}>Outro</option>
+          </select>
+        </div>
+        <div class="field-card">
+          <label>CPF</label>
+          <input type="text" id="editCpf" value="${p.cpf || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+        </div>
+      </div>
+      <div class="field-row">
+        <div class="field-card">
+          <label>WhatsApp *</label>
+          <input type="tel" id="editWhatsapp" value="${p.whatsapp || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+        </div>
+        <div class="field-card">
+          <label>E-mail</label>
+          <input type="email" id="editEmail" value="${p.email || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+        </div>
+      </div>
+      <div class="field-card">
+        <label>Endereço</label>
+        <input type="text" id="editEndereco" value="${p.endereco || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+      </div>
+      <div class="field-row">
+        <div class="field-card">
+          <label>Profissão</label>
+          <input type="text" id="editProfissao" value="${p.profissao || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+        </div>
+        <div class="field-card">
+          <label>Como conheceu a AURA</label>
+          <select id="editOrigem" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+            <option value="">Selecione</option>
+            <option value="dr-danilo" ${p.origem === 'dr-danilo' ? 'selected' : ''}>Dr. Danilo</option>
+            <option value="instagram" ${p.origem === 'instagram' ? 'selected' : ''}>Instagram</option>
+            <option value="google" ${p.origem === 'google' ? 'selected' : ''}>Google</option>
+            <option value="indicacao" ${p.origem === 'indicacao' ? 'selected' : ''}>Indicação</option>
+            <option value="parceiro" ${p.origem === 'parceiro' ? 'selected' : ''}>Parceiro</option>
+            <option value="influencer" ${p.origem === 'influencer' ? 'selected' : ''}>Influencer</option>
+            <option value="outro" ${p.origem === 'outro' ? 'selected' : ''}>Outro</option>
+          </select>
+        </div>
+      </div>
+      <div class="field-card">
+        <label>Indicado por (nome do médico ou pessoa)</label>
+        <input type="text" id="editIndicadoPor" value="${p.indicadoPor || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+      </div>
+      <div class="field-card">
+        <label>Objetivo Principal</label>
+        <select id="editObjetivo" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+          <option value="">Selecione</option>
+          <option value="pos-operatorio" ${p.objetivo === 'pos-operatorio' ? 'selected' : ''}>Pós-operatório</option>
+          <option value="cicatrizacao" ${p.objetivo === 'cicatrizacao' ? 'selected' : ''}>Cicatrização</option>
+          <option value="dor-cronica" ${p.objetivo === 'dor-cronica' ? 'selected' : ''}>Dor crônica</option>
+          <option value="performance" ${p.objetivo === 'performance' ? 'selected' : ''}>Performance esportiva</option>
+          <option value="antiaging" ${p.objetivo === 'antiaging' ? 'selected' : ''}>Anti-aging/Longevidade</option>
+          <option value="bemstar" ${p.objetivo === 'bemstar' ? 'selected' : ''}>Bem-estar geral</option>
+          <option value="outro" ${p.objetivo === 'outro' ? 'selected' : ''}>Outro</option>
+        </select>
+      </div>
+      <div class="field-card">
+        <label>Descreva seu caso</label>
+        <textarea id="editCaso" rows="3" style="width:100%;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit;resize:vertical">${p.caso || ''}</textarea>
+      </div>
+      <div class="field-card">
+        <label>Doenças crônicas</label>
+        <input type="text" id="editDoencas" value="${p.doencas || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+      </div>
+      <div class="field-card">
+        <label>Cirurgias recentes</label>
+        <input type="text" id="editCirurgias" value="${p.cirurgias || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+      </div>
+      <div class="field-card">
+        <label>Medicamentos em uso</label>
+        <input type="text" id="editMedicamentos" value="${p.medicamentos || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+      </div>
+      <div class="field-row">
+        <div class="field-card">
+          <label>Fumante?</label>
+          <select id="editFuma" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+            <option value="">Selecione</option>
+            <option value="nao" ${p.fuma === 'nao' ? 'selected' : ''}>Não</option>
+            <option value="sim" ${p.fuma === 'sim' ? 'selected' : ''}>Sim</option>
+          </select>
+        </div>
+        <div class="field-card">
+          <label>Alergias conhecidas</label>
+          <input type="text" id="editAlergias" value="${p.alergias || ''}" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+        </div>
+      </div>
+      <div class="field-card">
+        <label>Pacote *</label>
+        <select id="editPacote" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+          <option value="">Selecione</option>
+          <option value="avulsa" ${p.pacote === 'avulsa' ? 'selected' : ''}>Avulsa R$600</option>
+          <option value="essencial" ${p.pacote === 'essencial' ? 'selected' : ''}>Essencial 5x R$2.500</option>
+          <option value="completo" ${p.pacote === 'completo' ? 'selected' : ''}>Completo 10x R$4.500</option>
+          <option value="intensivo" ${p.pacote === 'intensivo' ? 'selected' : ''}>Intensivo 20x R$7.600</option>
+        </select>
+      </div>
+      <div class="field-card">
+        <label>Valor Pago (R$)</label>
+        <input type="number" id="editValorPago" value="${p.valorPago || ''}" step="0.01" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+      </div>
+      <div class="field-card">
+        <label>Horário fixo preferido</label>
+        <select id="editHorario" style="width:100%;height:42px;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit">
+          <option value="">Selecione</option>
+          <option value="08:00" ${p.horario === '08:00' ? 'selected' : ''}>08:00</option>
+          <option value="09:00" ${p.horario === '09:00' ? 'selected' : ''}>09:00</option>
+          <option value="10:00" ${p.horario === '10:00' ? 'selected' : ''}>10:00</option>
+          <option value="11:00" ${p.horario === '11:00' ? 'selected' : ''}>11:00</option>
+          <option value="12:00" ${p.horario === '12:00' ? 'selected' : ''}>12:00</option>
+          <option value="13:00" ${p.horario === '13:00' ? 'selected' : ''}>13:00</option>
+          <option value="14:00" ${p.horario === '14:00' ? 'selected' : ''}>14:00</option>
+          <option value="15:00" ${p.horario === '15:00' ? 'selected' : ''}>15:00</option>
+          <option value="16:00" ${p.horario === '16:00' ? 'selected' : ''}>16:00</option>
+          <option value="17:00" ${p.horario === '17:00' ? 'selected' : ''}>17:00</option>
+        </select>
+      </div>
+      <div class="field-card">
+        <label>Observações da equipe</label>
+        <textarea id="editObservacoes" rows="3" style="width:100%;border-radius:8px;border:1px solid var(--border);padding:10px;font-family:inherit;resize:vertical">${p.observacoes || ''}</textarea>
+      </div>
+    </div>
+    <div style="display:flex;gap:12px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+      <button class="btn" onclick="salvarAlteracoesPaciente('${p.id}')">Salvar Alterações</button>
+      <button class="btn" style="background: transparent; color: var(--accent); border: 1px solid var(--accent);" onclick="fecharModalEditar()">Cancelar</button>
+    </div>
+  `;
+
+  document.getElementById('modalEditarBody').innerHTML = formHTML;
+  document.getElementById('modalEditar').style.display = 'flex';
+}
+
+function fecharModalEditar() {
+  document.getElementById('modalEditar').style.display = 'none';
+}
+
+async function salvarAlteracoesPaciente(pacienteId) {
+  const nome = document.getElementById('editNome').value.trim();
+  const whatsapp = document.getElementById('editWhatsapp').value.trim();
+  const pacote = document.getElementById('editPacote').value;
+  const origem = document.getElementById('editOrigem').value;
+
+  if(!nome || !whatsapp || !pacote || !origem) {
+    alert('Preencha todos os campos obrigatórios');
+    return;
+  }
+
+  const paciente = todosOsPacientes.find(p => p.id === pacienteId);
+  if(!paciente) return;
+
+  // Update all fields
+  paciente.nome = nome;
+  paciente.email = document.getElementById('editEmail').value || '';
+  paciente.whatsapp = whatsapp;
+  paciente.sexo = document.getElementById('editSexo').value || '';
+  paciente.nasc = document.getElementById('editNasc').value || '';
+  paciente.cpf = document.getElementById('editCpf').value || '';
+  paciente.endereco = document.getElementById('editEndereco').value || '';
+  paciente.profissao = document.getElementById('editProfissao').value || '';
+  paciente.origem = origem;
+  paciente.indicadoPor = document.getElementById('editIndicadoPor').value || '';
+  paciente.objetivo = document.getElementById('editObjetivo').value || '';
+  paciente.caso = document.getElementById('editCaso').value || '';
+  paciente.doencas = document.getElementById('editDoencas').value || '';
+  paciente.cirurgias = document.getElementById('editCirurgias').value || '';
+  paciente.medicamentos = document.getElementById('editMedicamentos').value || '';
+  paciente.fuma = document.getElementById('editFuma').value || '';
+  paciente.alergias = document.getElementById('editAlergias').value || '';
+  paciente.pacote = pacote;
+  paciente.valorPago = parseFloat(document.getElementById('editValorPago').value) || PACOTES[pacote]?.preco || 0;
+  paciente.horario = document.getElementById('editHorario').value || '';
+  paciente.observacoes = document.getElementById('editObservacoes').value || '';
+
+  // Always save to localStorage first
+  localStorage.setItem('aura_pacientes', JSON.stringify(todosOsPacientes));
+
+  // Try Firebase
+  if(db) {
+    try {
+      await db.collection('pacientes').doc(pacienteId).set(paciente, { merge: true });
+    } catch(e) {
+      console.log('Firebase update error (saving locally):', e);
+    }
+  }
+
+  mostrarToast('Paciente atualizado com sucesso!');
+  fecharModalEditar();
+  renderPacientes();
+  preencherSelectPacientes();
+}
+
+async function deletarPaciente(pacienteId) {
+  const p = todosOsPacientes.find(x => x.id === pacienteId);
+  if(!p) return;
+  if(!confirm('Tem certeza que deseja deletar ' + p.nome + ' e todas as sessões?')) return;
+
+  // Remove patient
+  todosOsPacientes = todosOsPacientes.filter(x => x.id !== pacienteId);
+  // Remove associated sessions
+  const sessoesRemover = todasAsSessoes.filter(s => s.pacienteId === pacienteId);
+  todasAsSessoes = todasAsSessoes.filter(s => s.pacienteId !== pacienteId);
+
+  // Save locally
+  localStorage.setItem('aura_pacientes', JSON.stringify(todosOsPacientes));
+  localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+
+  // Firebase cleanup
+  if(db) {
+    try {
+      await db.collection('pacientes').doc(pacienteId).delete();
+      for(const s of sessoesRemover) {
+        try { await db.collection('sessoes').doc(s.id).delete(); } catch(e) {}
+      }
+    } catch(e) { console.log('Firebase delete error:', e); }
+  }
+
+  // Close modal and re-render
+  const modal = document.querySelector('.modal');
+  if(modal) modal.remove();
+  renderPacientes();
+  renderDashboard();
+  preencherSelectPacientes();
+  mostrarToast('Paciente removido com sucesso.');
+}
+
+// ==================== FINANCEIRO ====================
+
+let revenueChart = null;
+
+function renderFinanceiro() {
+  const hoje = new Date();
+  const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+
+  const aluguel = parseFloat(document.getElementById('custosAluguel').value) || 0;
+  const internet = parseFloat(document.getElementById('custosInternet').value) || 0;
+  const aguaLuz = parseFloat(document.getElementById('custosAguaLuz').value) || 0;
+  const seguro = parseFloat(document.getElementById('custosSeguro').value) || 0;
+  const outros = parseFloat(document.getElementById('custosOutros').value) || 0;
+  const custoTotal = aluguel + internet + aguaLuz + seguro + outros;
+
+  const sessoesMes = todasAsSessoes.filter(s => {
+    const d = parseDataLocal(s.data);
+    return d >= inicioMes && d <= hoje && s.status === 'realizada';
+  });
+
+  // Receita do mês baseada no valorPago dos pacientes (pagamento upfront)
+  const pacFinMes = todosOsPacientes.filter(p => {
+    const d = new Date(p.dataCriacao);
+    return d.getMonth() === hoje.getMonth() && d.getFullYear() === hoje.getFullYear();
+  });
+  const receitaMes = pacFinMes.reduce((sum, p) => sum + (p.valorPago || PACOTES[p.pacote]?.preco || 0), 0);
+  const lucro = receitaMes - custoTotal;
+  const metaMensal = parseFloat(document.getElementById('metaMensal').value) || 45000;
+  const metaParcento = (receitaMes / metaMensal * 100).toFixed(1);
+
+  document.getElementById('receitaMes').textContent = 'R$' + receitaMes.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('custosMes').textContent = 'R$' + custoTotal.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('lucroMes').textContent = 'R$' + lucro.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('metaParcento').textContent = metaParcento + '%';
+
+  const lucroStat = document.getElementById('lucroStat');
+  if(lucro < 0) {
+    lucroStat.style.borderColor = 'var(--red)';
+    lucroStat.style.background = 'var(--red-bg)';
+    document.getElementById('lucroMes').style.color = 'var(--red)';
+  } else {
+    lucroStat.style.borderColor = 'var(--accent)';
+    lucroStat.style.background = 'linear-gradient(135deg,#FDF8F0,#fff)';
+    document.getElementById('lucroMes').style.color = 'var(--accent)';
+  }
+
+  // Chart
+  const ctx = document.getElementById('revenueChart').getContext('2d');
+
+  if(revenueChart) revenueChart.destroy();
+
+  revenueChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Receita', 'Meta'],
+      datasets: [{
+        label: 'R$',
+        data: [receitaMes, metaMensal],
+        backgroundColor: ['rgba(184,134,74,0.7)', 'rgba(232,178,36,0.2)'],
+        borderColor: ['#B8864A', '#E8B224'],
+        borderWidth: 2
+      }]
+    },
+    options: {
+      indexAxis: 'y',
+      maintainAspectRatio: true,
+      responsive: true,
+      plugins: {
+        legend: { display: false }
+      },
+      scales: {
+        x: { beginAtZero: true }
+      }
+    }
+  });
+
+  // Transações
+  const tbody = document.getElementById('transacoesTbody');
+  if(sessoesMes.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Nenhuma transação</td></tr>';
+  } else {
+    tbody.innerHTML = sessoesMes.sort((a, b) => new Date(b.data) - new Date(a.data)).map(s => `
+      <tr>
+        <td>${parseDataLocal(s.data).toLocaleDateString('pt-BR')}</td>
+        <td>${getNomePaciente(s)}</td>
+        <td>Sessão</td>
+        <td>R$${(s.valor || 0).toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2})}</td>
+        <td><span class="badge b-green">Pago</span></td>
+      </tr>
+    `).join('');
+  }
+}
+
+async function salvarCustos() {
+  const custos = {
+    aluguel: parseFloat(document.getElementById('custosAluguel').value) || 0,
+    internet: parseFloat(document.getElementById('custosInternet').value) || 0,
+    aguaLuz: parseFloat(document.getElementById('custosAguaLuz').value) || 0,
+    seguro: parseFloat(document.getElementById('custosSeguro').value) || 0,
+    outros: parseFloat(document.getElementById('custosOutros').value) || 0,
+    metaMensal: parseFloat(document.getElementById('metaMensal').value) || 45000
+  };
+
+  try {
+    await db.collection('config').doc('financeiro').set(custos, { merge: true });
+    localStorage.setItem('aura_custos', JSON.stringify(custos));
+    renderFinanceiro();
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+// ==================== AGENDA ====================
+
+function renderAgenda() {
+  const dataStr = agendaData.getFullYear() + '-' + String(agendaData.getMonth()+1).padStart(2,'0') + '-' + String(agendaData.getDate()).padStart(2,'0');
+  const diaSemana = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'][agendaData.getDay()];
+  const data = agendaData.toLocaleDateString('pt-BR');
+  document.getElementById('agendaData').textContent = `${diaSemana}, ${data}`;
+
+  const slots = ['08:00', '09:00', '10:00', '11:00', '12:00', '13:00', '14:00', '15:00', '16:00', '17:00'];
+  const grid = document.getElementById('agendaGrid');
+  grid.innerHTML = slots.map(slot => {
+    const sessao = todasAsSessoes.find(s => s.data === dataStr && s.hora === slot);
+
+    if(sessao) {
+      const statusClasses = {
+        'realizada': 'realizada',
+        'agendada': 'agendada',
+        'noshow': 'noshow',
+        'cancelou': 'cancelou'
+      };
+      const statusLabels = {
+        'realizada': 'Realizada',
+        'agendada': 'Agendada',
+        'noshow': 'No-show',
+        'cancelou': 'Cancelou'
+      };
+
+      return `
+        <div class="agenda-slot ${statusClasses[sessao.status]}" style="cursor:pointer" onclick="abrirSessaoAgenda('${sessao.id}')">
+          <div class="agenda-time">${slot}</div>
+          <div class="agenda-patient">${getNomePaciente(sessao)}</div>
+          <div style="font-size:.7em;margin-top:4px;opacity:.8">${statusLabels[sessao.status] || sessao.status}</div>
+        </div>
+      `;
+    } else {
+      return `
+        <div class="agenda-slot" style="cursor:pointer" onclick="agendarSlotVazio('${dataStr}','${slot}')">
+          <div class="agenda-time">${slot}</div>
+          <div class="agenda-patient" style="color:var(--green)">+ Disponível</div>
+        </div>
+      `;
+    }
+  }).join('');
+}
+
+function agendaHoje() {
+  agendaData = new Date();
+  renderAgenda();
+}
+
+function agendaDiaAnterior() {
+  agendaData.setDate(agendaData.getDate() - 1);
+  renderAgenda();
+}
+
+function agendaProximoDia() {
+  agendaData.setDate(agendaData.getDate() + 1);
+  renderAgenda();
+}
+
+// Click on existing session in agenda — change status
+function abrirSessaoAgenda(sessaoId) {
+  const s = todasAsSessoes.find(x => x.id === sessaoId);
+  if(!s) return;
+
+  const paciente = todosOsPacientes.find(p => p.id === s.pacienteId);
+  const totalPacote = PACOTES[paciente?.pacote]?.sessoes || 1;
+  const feitas = todasAsSessoes.filter(x => x.pacienteId === s.pacienteId && x.status === 'realizada').length;
+
+  const modal = document.createElement('div');
+  modal.className = 'modal show';
+  modal.innerHTML = `
+    <div class="modal-content" style="max-width:400px">
+      <button class="modal-close" onclick="this.parentElement.parentElement.remove()">&times;</button>
+      <div style="text-align:center;margin-bottom:16px">
+        <div style="font-size:1.2em;font-weight:700;color:var(--dark)">${getNomePaciente(s)}</div>
+        <div style="color:var(--text-muted);font-size:.88em;margin-top:4px">${s.data} às ${s.hora}</div>
+        ${paciente ? `<div style="color:var(--accent);font-size:.85em;margin-top:4px">${PACOTES[paciente.pacote]?.nome || paciente.pacote} — ${feitas}/${totalPacote} realizadas</div>` : ''}
+      </div>
+      <div style="font-weight:600;font-size:.85em;color:var(--text-muted);margin-bottom:8px">Alterar status:</div>
+      <div style="display:grid;gap:8px">
+        <button class="btn btn-success" style="width:100%;justify-content:center" onclick="alterarStatusSessao('${sessaoId}','realizada',this)">Realizada</button>
+        <button class="btn" style="width:100%;justify-content:center;background:var(--blue)" onclick="alterarStatusSessao('${sessaoId}','agendada',this)">Agendada</button>
+        <button class="btn" style="width:100%;justify-content:center;background:var(--orange)" onclick="alterarStatusSessao('${sessaoId}','noshow',this)">No-show</button>
+        <button class="btn btn-danger" style="width:100%;justify-content:center" onclick="alterarStatusSessao('${sessaoId}','cancelou',this)">Cancelou</button>
+      </div>
+      <div style="text-align:center;margin-top:12px">
+        <button class="btn btn-ghost btn-sm" onclick="deletarSessao('${sessaoId}',this)">Remover sessão</button>
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+}
+
+async function alterarStatusSessao(sessaoId, novoStatus, btn) {
+  const s = todasAsSessoes.find(x => x.id === sessaoId);
+  if(!s) return;
+
+  s.status = novoStatus;
+  localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+
+  if(db) {
+    try { await db.collection('sessoes').doc(sessaoId).set(s, { merge: true }); } catch(e) {}
+  }
+
+  // Close modal
+  const modal = btn.closest('.modal');
+  if(modal) modal.remove();
+
+  mostrarToast('Sessão marcada como ' + novoStatus);
+  renderAgenda();
+  renderDashboard();
+  renderPacientes();
+  renderTabelaSessoesRecentes();
+}
+
+async function deletarSessao(sessaoId, btn) {
+  if(!confirm('Remover esta sessão?')) return;
+
+  todasAsSessoes = todasAsSessoes.filter(x => x.id !== sessaoId);
+  localStorage.setItem('aura_sessoes', JSON.stringify(todasAsSessoes));
+
+  if(db) {
+    try { await db.collection('sessoes').doc(sessaoId).delete(); } catch(e) {}
+  }
+
+  const modal = btn.closest('.modal');
+  if(modal) modal.remove();
+
+  mostrarToast('Sessão removida');
+  renderAgenda();
+  renderDashboard();
+}
+
+// Click empty slot — go to register session with pre-filled data
+function agendarSlotVazio(data, hora) {
+  goTo('sessao');
+  setTimeout(() => {
+    document.getElementById('sessaoData').value = data;
+    document.getElementById('sessaoHorario').value = hora;
+  }, 100);
+}
+
+// ==================== TAREFAS ====================
+
+function renderTarefas() {
+  const hoje = new Date();
+  const amanha = new Date(hoje);
+  amanha.setDate(amanha.getDate() + 1);
+
+  const tarefas = gerarTarefas();
+
+  const urgentes = tarefas.filter(t => t.prioridade === 'URGENTE');
+  const importantes = tarefas.filter(t => t.prioridade === 'IMPORTANTE');
+  const rotina = tarefas.filter(t => t.prioridade === 'ROTINA');
+
+  renderTarefasSecao('tarefasUrgente', urgentes);
+  renderTarefasSecao('tarefasImportante', importantes);
+  renderTarefasSecao('tarefasRotina', rotina);
+}
+
+function renderTarefasSecao(elementId, tarefas) {
+  const el = document.getElementById(elementId);
+  if(tarefas.length === 0) {
+    el.innerHTML = '<p style="color:var(--text-muted)">Nenhuma tarefa</p>';
+  } else {
+    el.innerHTML = tarefas.map((t, idx) => `
+      <div class="task-item">
+        <input type="checkbox" class="task-checkbox" data-taskid="${t.id}" onchange="marcarTarefaConcluida(this)">
+        <div class="task-content ${t.concluida ? 'task-done' : ''}">
+          <div class="task-title">${t.titulo}</div>
+          <div style="font-size:.85em;color:var(--text-muted);margin-top:4px">${t.descricao}</div>
+        </div>
+      </div>
+    `).join('');
+  }
+}
+
+function gerarTarefas() {
+  const hoje = new Date();
+  const hojeStr = hoje.getFullYear() + '-' + String(hoje.getMonth()+1).padStart(2,'0') + '-' + String(hoje.getDate()).padStart(2,'0');
+  const amanha = new Date(hoje);
+  amanha.setDate(amanha.getDate() + 1);
+  const amanhaStr = amanha.getFullYear() + '-' + String(amanha.getMonth()+1).padStart(2,'0') + '-' + String(amanha.getDate()).padStart(2,'0');
+
+  const tarefas = [];
+
+  // No-shows hoje
+  const noshowsHoje = todasAsSessoes.filter(s => s.data === hojeStr && s.status === 'noshow');
+  noshowsHoje.forEach(s => {
+    tarefas.push({
+      id: 'noshow_' + s.id,
+      titulo: 'Contatar ' + getNomePaciente(s) + ' — No-show',
+      descricao: 'Paciente não compareceu à sessão das ' + s.hora,
+      prioridade: 'URGENTE',
+      concluida: false
+    });
+  });
+
+  // Reminders para amanhã
+  const sessoesAmanha = todasAsSessoes.filter(s => s.data === amanhaStr && s.status === 'agendada');
+  sessoesAmanha.forEach(s => {
+    tarefas.push({
+      id: 'reminder_' + s.id,
+      titulo: 'Lembrete para ' + getNomePaciente(s),
+      descricao: 'Sessão agendada para amanhã às ' + s.hora,
+      prioridade: 'IMPORTANTE',
+      concluida: false
+    });
+  });
+
+  // Follow-ups (sessões realizadas hoje)
+  const followups = todasAsSessoes.filter(s => s.data === hojeStr && s.status === 'realizada');
+  followups.forEach(s => {
+    tarefas.push({
+      id: 'followup_' + s.id,
+      titulo: 'Follow-up com ' + getNomePaciente(s),
+      descricao: 'Perguntar como se sentiu após a sessão',
+      prioridade: 'IMPORTANTE',
+      concluida: false
+    });
+  });
+
+  // Renovações (paciente em 70% do pacote)
+  todosOsPacientes.forEach(p => {
+    const sessoesPaciente = todasAsSessoes.filter(s => s.pacienteId === p.id && s.status === 'realizada');
+    const totalSessoes = PACOTES[p.pacote]?.sessoes || 1;
+    const progresso = (sessoesPaciente.length / totalSessoes) * 100;
+
+    if(progresso >= 70 && progresso < 100) {
+      tarefas.push({
+        id: 'renewal_' + p.id,
+        titulo: 'Renovação com ' + p.nome,
+        descricao: p.nome + ' completou ' + Math.round(progresso) + '% do pacote',
+        prioridade: 'URGENTE',
+        concluida: false
+      });
+    }
+  });
+
+  // Reativações (inativo > 7 dias)
+  todosOsPacientes.forEach(p => {
+    const sessoesPaciente = todasAsSessoes.filter(s => s.pacienteId === p.id && s.status === 'realizada');
+    if(sessoesPaciente.length > 0) {
+      const ultimaSessao = new Date(Math.max(...sessoesPaciente.map(s => new Date(s.data + ' ' + s.hora).getTime())));
+      const diasAtras = (hoje - ultimaSessao) / (1000 * 60 * 60 * 24);
+      if(diasAtras > 7) {
+        tarefas.push({
+          id: 'reactivate_' + p.id,
+          titulo: 'Reativar ' + p.nome,
+          descricao: 'Paciente inativo há ' + Math.floor(diasAtras) + ' dias',
+          prioridade: 'ROTINA',
+          concluida: false
+        });
+      }
+    }
+  });
+
+  // Relatório semanal (sábado)
+  if(hoje.getDay() === 6) {
+    tarefas.push({
+      id: 'report_' + Date.now(),
+      titulo: 'Gerar relatório semanal',
+      descricao: 'Enviar relatório para Danilo',
+      prioridade: 'IMPORTANTE',
+      concluida: false
+    });
+  }
+
+  // Aniversários
+  todosOsPacientes.forEach(p => {
+    if(p.nasc) {
+      const nasc = new Date(p.nasc);
+      if(nasc.getMonth() === hoje.getMonth() && nasc.getDate() === hoje.getDate()) {
+        tarefas.push({
+          id: 'birthday_' + p.id,
+          titulo: 'Aniversário de ' + p.nome,
+          descricao: 'Enviar mensagem de felicitações',
+          prioridade: 'IMPORTANTE',
+          concluida: false
+        });
+      }
+    }
+  });
+
+  return tarefas;
+}
+
+function marcarTarefaConcluida(checkbox) {
+  const taskId = checkbox.dataset.taskid;
+  const tarefasConcluidas = JSON.parse(localStorage.getItem('aura_tarefas_concluidas') || '{}');
+
+  if(checkbox.checked) {
+    tarefasConcluidas[taskId] = true;
+  } else {
+    delete tarefasConcluidas[taskId];
+  }
+
+  localStorage.setItem('aura_tarefas_concluidas', JSON.stringify(tarefasConcluidas));
+}
+
+// ==================== ANAMNESE TAB ====================
+
+function preencherSelectAnamneseTab() {
+  const select = document.getElementById('anamSelectPaciente');
+  select.innerHTML = '<option value="">Selecione um paciente...</option>';
+  todosOsPacientes.forEach(p => {
+    const option = document.createElement('option');
+    option.value = p.id;
+    option.textContent = p.nome;
+    select.appendChild(option);
+  });
+}
+
+function carregarAnamnese(pacienteId) {
+  const conteudo = document.getElementById('anamConteudo');
+
+  if(!pacienteId) {
+    conteudo.innerHTML = '';
+    return;
+  }
+
+  const paciente = todosOsPacientes.find(p => p.id === pacienteId);
+  if(!paciente) return;
+
+  const anamneseCompleta = paciente.anamneseCompleta || false;
+  const statusBg = anamneseCompleta ? 'var(--green-bg)' : 'var(--orange-bg)';
+  const statusText = anamneseCompleta ? 'Anamnese Completa' : 'Anamnese Pendente';
+  const statusColor = anamneseCompleta ? 'var(--green)' : 'var(--orange)';
+  const sessoesPac = todasAsSessoes.filter(s => s.pacienteId === paciente.id && s.status === 'realizada').length;
+  const totalSessoes = PACOTES[paciente.pacote]?.sessoes || 1;
+
+  conteudo.innerHTML = `
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:20px;flex-wrap:wrap">
+      <div style="background:${statusBg};border-left:4px solid ${statusColor};padding:12px;border-radius:6px;flex:1">
+        <div style="color:${statusColor};font-weight:600;font-size:.95em">${statusText}</div>
+      </div>
+      <button class="btn" onclick="abrirAnamnese('${paciente.id}')">${anamneseCompleta ? 'Editar Anamnese' : 'Preencher Anamnese'}</button>
+    </div>
+
+    <div style="background:var(--card);border:1px solid var(--border);border-radius:10px;padding:20px">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div style="font-weight:600;color:var(--text);font-size:1em">${paciente.nome}</div>
+        <div style="font-size:.88em;color:var(--accent);font-weight:600">${PACOTES[paciente.pacote]?.nome || paciente.pacote} — ${sessoesPac}/${totalSessoes} sessões</div>
+      </div>
+
+      <div class="form-grid" style="gap:16px;margin-bottom:20px">
+        <div class="fg"><label>WhatsApp</label><input type="text" value="${paciente.whatsapp || paciente.tel || ''}" disabled style="background:var(--bg)"></div>
+        <div class="fg"><label>E-mail</label><input type="text" value="${paciente.email || ''}" disabled style="background:var(--bg)"></div>
+        <div class="fg"><label>Objetivo</label><input type="text" value="${paciente.objetivo || 'Não preenchido'}" disabled style="background:var(--bg)"></div>
+        <div class="fg"><label>Caso</label><input type="text" value="${paciente.caso || 'Não preenchido'}" disabled style="background:var(--bg)"></div>
+      </div>
+
+      <div style="font-weight:600;color:var(--text);margin-top:20px;margin-bottom:16px;font-size:1em">Histórico Médico</div>
+      <div class="form-grid" style="gap:16px;margin-bottom:20px">
+        <div class="fg-full"><label>Doenças</label><input type="text" value="${paciente.doencas || 'Não preenchido'}" disabled style="background:var(--bg)"></div>
+        <div class="fg-full"><label>Cirurgias Recentes</label><input type="text" value="${paciente.cirurgias || 'Não preenchido'}" disabled style="background:var(--bg)"></div>
+        <div class="fg-full"><label>Medicamentos</label><input type="text" value="${paciente.medicamentos || 'Não preenchido'}" disabled style="background:var(--bg)"></div>
+      </div>
+
+      <div style="font-weight:600;color:var(--text);margin-top:20px;margin-bottom:16px;font-size:1em">Hábitos</div>
+      <div class="form-grid" style="gap:16px">
+        <div class="fg"><label>Fumante</label><input type="text" value="${paciente.fuma || 'Não preenchido'}" disabled style="background:var(--bg)"></div>
+        <div class="fg"><label>Atividade Física</label><input type="text" value="${paciente.atividade || 'Não preenchido'}" disabled style="background:var(--bg)"></div>
+        <div class="fg"><label>Alergias</label><input type="text" value="${paciente.alergias || 'Não preenchido'}" disabled style="background:var(--bg)"></div>
+      </div>
+
+      <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border)">
+        <p style="color:var(--text-muted);font-size:.85em">Criado em ${new Date(paciente.dataCriacao).toLocaleDateString('pt-BR')}</p>
+      </div>
+    </div>
+  `;
+}
+
+// ==================== RELATÓRIO ====================
+
+function renderRelatorio() {
+  const hoje = new Date();
+  const inicioSemana = new Date(hoje);
+  inicioSemana.setDate(hoje.getDate() - hoje.getDay());
+  const fimSemana = new Date(inicioSemana);
+  fimSemana.setDate(fimSemana.getDate() + 6);
+
+  // Stats
+  document.getElementById('relTotalPacientes').textContent = todosOsPacientes.length;
+
+  const sessoesSemana = todasAsSessoes.filter(s => {
+    const d = parseDataLocal(s.data);
+    return d >= inicioSemana && d <= fimSemana && s.status === 'realizada';
+  });
+
+  // Faturamento da semana baseado no valorPago dos pacientes criados na semana
+  const pacRelSemana = todosOsPacientes.filter(p => {
+    const d = new Date(p.dataCriacao);
+    return d >= inicioSemana && d <= fimSemana;
+  });
+  const faturamentoSemana = pacRelSemana.reduce((sum, p) => sum + (p.valorPago || PACOTES[p.pacote]?.preco || 0), 0);
+  const noShowsSemana = todasAsSessoes.filter(s => {
+    const d = parseDataLocal(s.data);
+    return d >= inicioSemana && d <= fimSemana && s.status === 'noshow';
+  }).length;
+
+  document.getElementById('relSessoesSemana').textContent = sessoesSemana.length;
+  document.getElementById('relFaturamentoSemana').textContent = 'R$' + faturamentoSemana.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('relNoShow').textContent = noShowsSemana;
+
+  document.getElementById('relPeriodo').textContent = inicioSemana.toLocaleDateString('pt-BR') + ' a ' + fimSemana.toLocaleDateString('pt-BR');
+  document.getElementById('relSessoesTotalSem').textContent = sessoesSemana.length;
+  document.getElementById('relFaturamentoTotalSem').textContent = 'R$' + faturamentoSemana.toLocaleString('pt-BR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+  document.getElementById('relNoShowSem').textContent = noShowsSemana;
+
+  // Sessões da semana com nomes
+  const todasSessoesSemana = todasAsSessoes.filter(s => {
+    const d = parseDataLocal(s.data);
+    return d >= inicioSemana && d <= fimSemana;
+  }).sort((a,b) => (a.data+a.hora).localeCompare(b.data+b.hora));
+
+  const sessTbody = document.getElementById('relSessoesTbody');
+  if(todasSessoesSemana.length === 0) {
+    sessTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Nenhuma sessão esta semana</td></tr>';
+  } else {
+    const statusMap = {realizada:'b-green',agendada:'b-blue',noshow:'b-red',cancelou:'b-orange'};
+    sessTbody.innerHTML = todasSessoesSemana.map(s => {
+      const dataF = new Date(s.data+'T12:00:00').toLocaleDateString('pt-BR');
+      return '<tr><td>'+dataF+'</td><td>'+(s.hora||'-')+'</td><td><strong>'+getNomePaciente(s)+'</strong></td><td><span class="badge '+(statusMap[s.status]||'')+'">'+(s.status||'-')+'</span></td><td style="font-size:.84em;color:var(--text-light)">'+(s.notas||'-')+'</td></tr>';
+    }).join('');
+  }
+
+  // Vendas da semana
+  const vendasTbody = document.getElementById('relVendasTbody');
+  if(pacRelSemana.length === 0) {
+    vendasTbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--text-muted)">Nenhuma venda esta semana</td></tr>';
+  } else {
+    vendasTbody.innerHTML = pacRelSemana.map(p => {
+      const pkgNome = PACOTES[p.pacote]?.nome || p.pacote || '-';
+      const valor = (p.valorPago || 0).toLocaleString('pt-BR', {minimumFractionDigits:2});
+      const origemMap = {'dr-danilo':'Dr. Danilo','instagram':'Instagram','google':'Google','indicacao':'Indicação','parceiro':'Parceiro','influencer':'Influenciadora','outro':'Outro'};
+      return '<tr><td><strong>'+p.nome+'</strong></td><td>'+pkgNome+'</td><td>R$'+valor+'</td><td>'+(origemMap[p.origem]||p.origem||'-')+'</td><td>'+(p.indicadoPor||'-')+'</td></tr>';
+    }).join('');
+  }
+
+  // Pacientes do mês
+  const inicioMes = new Date(hoje.getFullYear(), hoje.getMonth(), 1);
+  const pacientesDoMes = todosOsPacientes.filter(p => {
+    const sessoesPaciente = todasAsSessoes.filter(s => s.pacienteId === p.id && s.status === 'realizada');
+    return sessoesPaciente.some(s => parseDataLocal(s.data) >= inicioMes && parseDataLocal(s.data) <= hoje);
+  });
+
+  const tbody = document.getElementById('relPacientesTbody');
+  if(pacientesDoMes.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" style="text-align:center;color:var(--text-muted)">Nenhum paciente este mês</td></tr>';
+  } else {
+    tbody.innerHTML = pacientesDoMes.map(p => {
+      const sessoesPaciente = todasAsSessoes.filter(s => s.pacienteId === p.id && s.status === 'realizada');
+      const totalSessoes = PACOTES[p.pacote]?.sessoes || 1;
+      const progresso = Math.round((sessoesPaciente.length / totalSessoes) * 100);
+      const ultimaSessao = sessoesPaciente.length > 0 ? new Date(Math.max(...sessoesPaciente.map(s => parseDataLocal(s.data).getTime()))) : null;
+
+      return `
+        <tr>
+          <td>${p.nome}</td>
+          <td>${sessoesPaciente.length}</td>
+          <td>${progresso}%</td>
+          <td>${ultimaSessao ? ultimaSessao.toLocaleDateString('pt-BR') : '-'}</td>
+        </tr>
+      `;
+    }).join('');
+  }
+}
+
+function exportarCSV() {
+  let csv = 'Nome,Telefone,Pacote,Sessões Concluídas,Total Sessões,Progresso,Origem,Data de Criação\n';
+
+  todosOsPacientes.forEach(p => {
+    const sessoesPaciente = todasAsSessoes.filter(s => s.pacienteId === p.id && s.status === 'realizada');
+    const totalSessoes = PACOTES[p.pacote]?.sessoes || 1;
+    const progresso = Math.round((sessoesPaciente.length / totalSessoes) * 100);
+    const data = new Date(p.dataCriacao).toLocaleDateString('pt-BR');
+    csv += `"${p.nome}","${p.tel}","${p.pacote}",${sessoesPaciente.length},${totalSessoes},${progresso}%,"${p.origem}","${data}"\n`;
+  });
+
+  const blob = new Blob([csv], { type: 'text/csv' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'aura_pacientes_' + new Date().toISOString().split('T')[0] + '.csv';
+  a.click();
+}
+
+function exportarJSON() {
+  const dados = {
+    exportDate: new Date().toISOString(),
+    pacientes: todosOsPacientes,
+    sessoes: todasAsSessoes,
+    config: {
+      aluguel: parseFloat(document.getElementById('custosAluguel').value) || 0,
+      internet: parseFloat(document.getElementById('custosInternet').value) || 0,
+      aguaLuz: parseFloat(document.getElementById('custosAguaLuz').value) || 0,
+      seguro: parseFloat(document.getElementById('custosSeguro').value) || 0,
+      outros: parseFloat(document.getElementById('custosOutros').value) || 0,
+      metaMensal: parseFloat(document.getElementById('metaMensal').value) || 45000
+    }
+  };
+
+  const blob = new Blob([JSON.stringify(dados, null, 2)], { type: 'application/json' });
+  const url = window.URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'aura_backup_' + new Date().toISOString().split('T')[0] + '.json';
+  a.click();
+}
+
+// ==================== CONFIGURAÇÕES ====================
+
+function alterarPin() {
+  const pinAtual = document.getElementById('configPinAtual').value;
+  const pinNovo = document.getElementById('configPinNovo').value;
+  const pinConfirm = document.getElementById('configPinConfirm').value;
+
+  const storedPin = localStorage.getItem('aura_pin');
+
+  if(pinAtual !== storedPin) {
+    alert('PIN atual incorreto');
+    return;
+  }
+
+  if(!pinNovo || pinNovo.length !== 4) {
+    alert('PIN deve ter 4 dígitos');
+    return;
+  }
+
+  if(pinNovo !== pinConfirm) {
+    alert('PINs não coincidem');
+    return;
+  }
+
+  localStorage.setItem('aura_pin', pinNovo);
+  alert('PIN alterado com sucesso!');
+  document.getElementById('configPinAtual').value = '';
+  document.getElementById('configPinNovo').value = '';
+  document.getElementById('configPinConfirm').value = '';
+}
+
+async function salvarConfigEmail() {
+  const cfg = {
+    email: document.getElementById('configEmail').value,
+    serviceId: document.getElementById('configServiceId').value,
+    templateId: document.getElementById('configTemplateId').value,
+    publicKey: document.getElementById('configPublicKey').value
+  };
+
+  try {
+    await db.collection('config').doc('email').set(cfg, { merge: true });
+    localStorage.setItem('aura_config_email', JSON.stringify(cfg));
+  } catch(e) {
+    console.error(e);
+  }
+}
+
+function limparDadosLocais() {
+  if(confirm('Tem certeza? Esta ação não pode ser desfeita.')) {
+    localStorage.clear();
+    alert('Dados locais limpos');
+    window.location.reload();
+  }
+}
+
+async function sincronizarFirebase() {
+  try {
+    // Sincronizar pacientes
+    for(const paciente of todosOsPacientes) {
+      if(paciente.id) {
+        await db.collection('pacientes').doc(paciente.id).set(paciente, { merge: true });
+      }
+    }
+
+    // Sincronizar sessões
+    for(const sessao of todasAsSessoes) {
+      if(sessao.id) {
+        await db.collection('sessoes').doc(sessao.id).set(sessao, { merge: true });
+      }
+    }
+
+    alert('Sincronização com Firebase completa!');
+    loadAllData(); // Recarregar dados do Firebase
+  } catch(e) {
+    console.error(e);
+    alert('Erro ao sincronizar: ' + e.message);
+  }
+}
+
+// ==================== INICIALIZAÇÃO ====================
+
+window.addEventListener('load', () => {
+  initPin();
+});
+
+</script>
+</body>
+</html>
